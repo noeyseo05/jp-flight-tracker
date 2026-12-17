@@ -9,6 +9,7 @@ on:
       - "tracker/**"
       - "config/**"
       - "requirements.txt"
+      - "data/baseline_2024_2025.json"
       - ".github/workflows/collect.yml"
 
 permissions:
@@ -53,8 +54,20 @@ jobs:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
         run: python -m tracker collect
 
-      - name: Commit data
+      - name: Analyze (dry-run)
+        if: github.event_name == 'pull_request'
+        run: python -m tracker analyze --dry-run
+
+      # 수집 직후 분석·알림. 발송에 성공한 건만 alert_cache.json에 남아 다음 실행에서 차단된다.
+      - name: Analyze and notify
         if: github.event_name != 'pull_request'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python -m tracker analyze --notify
+
+      # 분석·알림이 실패해도 수집한 데이터와 이미 보낸 알림 기록은 커밋한다
+      - name: Commit data
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

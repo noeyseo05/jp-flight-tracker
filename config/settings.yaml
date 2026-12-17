@@ -20,3 +20,20 @@ google_flights:
   timeout_seconds: 30
 
 runs_keep: 500            # runs.json에 보관할 실행 기록 수
+
+# 2단계: 시세 비교와 특가 알림. 할인율은 기준가 대비 % (20이면 20% 이상 저렴할 때 알림)
+analysis:
+  monthly_drop_pct: 25      # 1) 같은 노선·출발 월의 다른 날짜 평균 대비
+  weekly_drop_pct: 15       # 2) 같은 출발일을 최근 7일 동안 본 평균 대비
+  yoy_drop_pct: 20          # 3) 작년 같은 출발 월 평균 대비 (실측 없으면 baseline 기준치)
+  monthly_window_days: 7    # 월 평균에 쓰는 최근 수집 기간(일)
+  monthly_min_samples: 5    # 월 평균을 믿을 최소 출발일 수
+  weekly_min_days: 3        # 7일 평균을 믿을 최소 관측 일수
+  yoy_min_samples: 10       # 실측 작년 동기를 쓸 최소 출발일 수
+  min_days_ahead: 2         # 출발이 이보다 가까운 편은 알림 제외
+  verdict_band_pct: 10      # 작년 대비 ±10% 안이면 '보통'
+
+alerts:
+  renotify_drop_pct: 5      # 이미 알린 노선·출발일은 이만큼 더 싸져야 다시 알림
+  max_per_route: 3          # 실행 1회당 노선별 최대 알림
+  max_per_run: 10           # 실행 1회당 전체 최대 알림
