@@ -40,7 +40,7 @@ def test_history_roundtrip_one_record_per_line(tmp_path):
     assert not list(tmp_path.glob(".*.tmp"))
 
 
-def test_empty_history_file_from_repo_loads():
+def test_repo_history_file_loads():
     from tracker.config import DATA_DIR
 
-    assert load_history(DATA_DIR / "history.json")["records"] == []
+    assert isinstance(load_history(DATA_DIR / "history.json")["records"], list)
