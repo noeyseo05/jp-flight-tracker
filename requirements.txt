@@ -1,0 +1,4 @@
+requests>=2.32,<3
+PyYAML>=6.0,<7
+fast-flights==3.1.0
+typing_extensions>=4.12  # fast-flights 3.1.0이 선언하지 않은 의존성

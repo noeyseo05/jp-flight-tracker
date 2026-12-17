@@ -1,0 +1,106 @@
+"""Google Flights 무키 파싱(fast-flights) — 폴백 소스.
+
+구글 페이지 구조가 바뀌면 깨질 수 있으므로 버전을 고정하고 실패는 SourceError로 감싼다.
+날짜별 조회라 설정된 표본 날짜만 수집한다.
+"""
+
+from __future__ import annotations
+
+import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
+from datetime import date, timedelta
+from typing import Any
+
+from ..models import Quote, Route
+from .base import PriceSource, SourceError
+
+
+def cheapest_quote(flights: list[Any], route: Route, depart: date) -> Quote | None:
+    best = None
+    for f in flights:
+        price = getattr(f, "price", None)
+        if not isinstance(price, int) or price <= 0:
+            continue
+        if best is None or price < best.price:
+            best = f
+    if best is None:
+        return None
+    legs = getattr(best, "flights", None) or []
+    airlines = getattr(best, "airlines", None) or []
+    return Quote(
+        route=route.id,
+        city=route.city,
+        depart_date=depart.isoformat(),
+        price_krw=best.price,
+        source=GoogleFlightsSource.name,
+        airline=", ".join(airlines) or None,
+        stops=max(len(legs) - 1, 0) if legs else None,
+    )
+
+
+class GoogleFlightsSource(PriceSource):
+    name = "google_flights"
+
+    def available(self) -> tuple[bool, str]:
+        try:
+            import fast_flights  # noqa: F401
+        except Exception as exc:  # 설치 누락·의존성 오류 모두 폴백 불가로 처리
+            return False, f"fast-flights 불러오기 실패: {type(exc).__name__}: {exc}"
+        return True, ""
+
+    def _search(self, route: Route, depart: date) -> list[Any]:
+        from fast_flights import FlightQuery, FlightsNotFound, Passengers, create_query, get_flights
+
+        query = create_query(
+            flights=[
+                FlightQuery(
+                    date=depart.isoformat(), from_airport=route.origin, to_airport=route.destination
+                )
+            ],
+            trip="one-way",
+            seat="economy",
+            passengers=Passengers(adults=1),
+            language="ko",
+            currency=self.settings["currency"].upper(),
+        )
+        try:
+            return list(get_flights(query))
+        except FlightsNotFound:
+            return []
+
+    def fetch(self, route: Route, start: date, end: date) -> list[Quote]:
+        cfg = self.settings.get("google_flights", {})
+        timeout = cfg.get("timeout_seconds", 30)
+        quotes, errors = [], []
+        today = start - timedelta(days=1)  # 오프셋은 오늘 기준
+        dates = [today + timedelta(days=d) for d in cfg.get("sample_offsets_days", [])]
+        dates = [d for d in dates if start <= d <= end]
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            for i, depart in enumerate(dates):
+                if i:
+                    time.sleep(cfg.get("delay_seconds", 2))
+                try:
+                    flights = pool.submit(self._search, route, depart).result(timeout=timeout)
+                except FutureTimeout:
+                    errors.append(f"{depart}: timeout")
+                    continue
+                except Exception as exc:  # 파서 깨짐 등 모든 예외를 소스 실패로 처리
+                    errors.append(f"{depart}: {type(exc).__name__}: {str(exc)[:120]}")
+                    continue
+                self.dump_raw(
+                    f"{route.id}_{depart}",
+                    [
+                        {
+                            "price": getattr(f, "price", None),
+                            "airlines": getattr(f, "airlines", None),
+                        }
+                        for f in flights[:10]
+                    ],
+                )
+                q = cheapest_quote(flights, route, depart)
+                if q:
+                    quotes.append(q)
+        if not quotes and errors:
+            raise SourceError("; ".join(errors[:3]))
+        return quotes

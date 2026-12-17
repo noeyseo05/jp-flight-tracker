@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "description": "도시별·출발 월별 편도 평균가(KRW) 기준치. 실측 전년 동기 데이터가 생기기 전까지 비교 기준으로 사용.",
+  "rule": "출처가 확인된 값만 채운다. 값이 null이면 대시보드에 '기준 없음'으로 표시.",
+  "cities": {
+    "tokyo": {
+      "1": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "2": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "3": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "4": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "5": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "6": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "7": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "8": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "9": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "10": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "11": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "12": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      }
+    },
+    "osaka": {
+      "1": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "2": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "3": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "4": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "5": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "6": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "7": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "8": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "9": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "10": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "11": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "12": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      }
+    },
+    "fukuoka": {
+      "1": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "2": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "3": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "4": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "5": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "6": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "7": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "8": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "9": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "10": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "11": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "12": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      }
+    },
+    "sapporo": {
+      "1": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "2": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "3": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "4": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "5": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "6": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "7": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "8": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "9": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "10": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "11": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      },
+      "12": {
+        "avg_2024": null,
+        "avg_2025": null,
+        "source": null
+      }
+    }
+  }
+}
