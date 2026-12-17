@@ -94,6 +94,20 @@ def cmd_collect(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_notify_test(args: argparse.Namespace) -> int:
+    from .notifier import NotifyError, random_test_embed, send_discord
+
+    embed = random_test_embed()
+    print(f"테스트 알림 발송: {embed['title']}")
+    try:
+        send_discord([embed])
+    except NotifyError as exc:
+        print(f"::error::Discord 발송 실패: {exc}")
+        return 1
+    print("발송 완료")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     p = argparse.ArgumentParser(prog="tracker")
@@ -102,8 +116,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 결과만 출력")
     c.add_argument("--dump-raw", metavar="DIR", help="원본 응답을 DIR에 저장(픽스처용)")
     c.add_argument("--routes", help="쉼표로 구분한 노선 id만 수집")
+    sub.add_parser("notify-test", help="무작위 테스트 알림을 Discord로 1건 발송")
     args = p.parse_args(argv)
-    return {"collect": cmd_collect}[args.cmd](args)
+    return {"collect": cmd_collect, "notify-test": cmd_notify_test}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,27 @@
+name: notify-test
+
+# Discord 연결 확인용 테스트 알림 1건. 수동 실행하거나, 이 파일을 바꾸는 PR에서 한 번 실행된다.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/notify-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Send test alert
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python -m tracker notify-test
