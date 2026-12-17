@@ -1,0 +1,22 @@
+# 수집 설정
+currency: krw
+horizon_days: 90          # 오늘부터 며칠 뒤 출발편까지 수집할지
+sources:                  # 앞에서부터 시도하고, 실패하거나 결과가 비면 다음 소스로 폴백
+  - travelpayouts
+  - google_flights
+
+http:
+  timeout_seconds: 15
+  retries: 2              # 실패 시 추가 재시도 횟수
+  backoff_seconds: 2      # 재시도 대기(지수 증가)
+
+travelpayouts:
+  market: null            # null이면 출발지 기준으로 API가 결정
+  limit: 1000
+
+google_flights:
+  sample_offsets_days: [7, 14, 30, 45, 60, 90]   # 날짜별 조회라 표본 날짜만 수집
+  delay_seconds: 2
+  timeout_seconds: 30
+
+runs_keep: 500            # runs.json에 보관할 실행 기록 수

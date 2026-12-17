@@ -1,0 +1,20 @@
+{
+ "_note": "문서의 응답 형식을 본뜬 합성 데이터. 실제 응답을 받으면 travelpayouts_ICN-NRT_*.json으로 교체한다.",
+ "success": true,
+ "currency": "krw",
+ "data": [
+  {"origin": "SEL", "destination": "TYO", "origin_airport": "ICN", "destination_airport": "NRT",
+   "price": 189000, "airline": "7C", "flight_number": "1102", "departure_at": "2027-01-15T08:00:00+09:00",
+   "transfers": 0, "link": "/search/..."},
+  {"origin": "SEL", "destination": "TYO", "origin_airport": "ICN", "destination_airport": "NRT",
+   "price": 175000, "airline": "TW", "flight_number": "211", "departure_at": "2027-01-15T13:00:00+09:00",
+   "transfers": 0, "link": "/search/..."},
+  {"origin": "SEL", "destination": "TYO", "origin_airport": "ICN", "destination_airport": "HND",
+   "price": 150000, "airline": "KE", "flight_number": "719", "departure_at": "2027-01-16T09:00:00+09:00",
+   "transfers": 0, "link": "/search/..."},
+  {"origin": "SEL", "destination": "TYO", "origin_airport": "ICN", "destination_airport": "NRT",
+   "price": "bad", "airline": "LJ", "departure_at": "2027-01-17T09:00:00+09:00", "transfers": 0},
+  {"origin": "SEL", "destination": "TYO", "origin_airport": "ICN", "destination_airport": "NRT",
+   "price": 99000, "airline": "ZE", "departure_at": "2027-06-01T09:00:00+09:00", "transfers": 1}
+ ]
+}

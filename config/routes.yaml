@@ -1,0 +1,10 @@
+# 수집 노선. 노선을 추가·삭제할 때는 이 파일만 고치면 됩니다.
+# id는 history.json의 route 값으로 쓰이므로 바꾸지 않는 것이 좋습니다.
+routes:
+  - {id: ICN-NRT, origin: ICN, destination: NRT, city: tokyo}
+  - {id: ICN-HND, origin: ICN, destination: HND, city: tokyo}
+  - {id: GMP-HND, origin: GMP, destination: HND, city: tokyo}
+  - {id: ICN-KIX, origin: ICN, destination: KIX, city: osaka}
+  - {id: GMP-KIX, origin: GMP, destination: KIX, city: osaka}
+  - {id: ICN-FUK, origin: ICN, destination: FUK, city: fukuoka}
+  - {id: ICN-CTS, origin: ICN, destination: CTS, city: sapporo}
