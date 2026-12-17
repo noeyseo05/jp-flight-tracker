@@ -1,4 +1,49 @@
 {
-  "runs": [],
+  "runs": [
+    {
+      "started_at": "2026-12-17T21:15:37Z",
+      "finished_at": "2026-12-17T21:15:41Z",
+      "quotes": 453,
+      "added": 453,
+      "skipped_sources": {},
+      "routes": {
+        "ICN-NRT": {
+          "source": "travelpayouts",
+          "quotes": 89,
+          "errors": []
+        },
+        "ICN-HND": {
+          "source": "travelpayouts",
+          "quotes": 89,
+          "errors": []
+        },
+        "GMP-HND": {
+          "source": "travelpayouts",
+          "quotes": 89,
+          "errors": []
+        },
+        "ICN-KIX": {
+          "source": "travelpayouts",
+          "quotes": 68,
+          "errors": []
+        },
+        "GMP-KIX": {
+          "source": "travelpayouts",
+          "quotes": 67,
+          "errors": []
+        },
+        "ICN-FUK": {
+          "source": "travelpayouts",
+          "quotes": 35,
+          "errors": []
+        },
+        "ICN-CTS": {
+          "source": "travelpayouts",
+          "quotes": 16,
+          "errors": []
+        }
+      }
+    }
+  ],
   "consecutive_total_failures": 0
 }
