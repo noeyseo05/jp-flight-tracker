@@ -9,7 +9,9 @@ sources:                  # 앞에서부터 시도하고, 실패하거나 결과
   - google_flights
 
 gap_fill:                 # 1순위 소스에 없는 출발일을 이 소스로 날짜별 조회해 채움
-  source: google_flights
+  # 2026-12-18 확인: Google이 GitHub Actions에서 오는 요청에 보안 확인(captcha) 페이지를 줘서 꺼 둠.
+  # 다른 실행 환경에서 쓰려면 google_flights로 바꾸면 됨
+  source: null
   max_dates_per_route: 8  # 실행 1회·노선당 조회할 빈 날짜 수 (매시간 다른 날짜로 돌아가며)
 
 http:
