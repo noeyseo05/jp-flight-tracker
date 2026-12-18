@@ -130,6 +130,14 @@ def cmd_collect(args: argparse.Namespace) -> int:
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(md)
+    # 워크플로 요약 화면의 주석으로도 남겨 로그를 열지 않아도 보이게 한다
+    counts = ", ".join(
+        f"{r.route} {len(r.quotes)}(+{report.filled.get(r.route, 0)})" for r in report.results
+    )
+    print(f"::notice::수집 건수(보충): {counts}")
+    for name, h in report.health.items():
+        if h.failed:
+            print(f"::warning::{name} 이번 실행 전부 실패: {'; '.join(h.errors[:3])[:300]}")
     for r in report.results:
         if not r.ok:
             print(f"::warning::{r.route} 수집 실패: {'; '.join(r.errors)[:300]}")
