@@ -6,6 +6,7 @@ import os
 import random
 import time
 from datetime import UTC, date, datetime, timedelta
+from urllib.parse import quote
 
 import requests
 
@@ -52,6 +53,49 @@ def build_deal_embed(
         "footer": {"text": f"jp-flight-tracker · source: {source}"},
         "timestamp": datetime.now(UTC).isoformat(),
     }
+
+
+def search_url(route: str, depart_date: str) -> str:
+    """Google Flights 검색 링크 (가격 확인·예약은 사용자가 직접)."""
+    origin, dest = route.split("-", 1)
+    q = f"Flights from {origin} to {dest} on {depart_date} one way"
+    return f"https://www.google.com/travel/flights?q={quote(q)}&curr=KRW&hl=ko"
+
+
+def build_evaluation_embed(ev) -> dict:
+    """analysis.Evaluation 하나를 특가 embed로. 충족한 기준을 모두 보여준다."""
+    p, best = ev.point, ev.best
+    embed = build_deal_embed(
+        route=p.route,
+        city=p.city,
+        depart_date=p.depart.isoformat(),
+        price_krw=p.price,
+        reference_krw=best.value,
+        reason=best.label,
+        source=p.source,
+    )
+    weekday = "월화수목금토일"[p.depart.weekday()]
+    embed["fields"][0]["value"] = f"{p.depart.isoformat()} ({weekday})"
+    shown = {best.label}
+    for ref in ev.refs:
+        if ref.label in shown:
+            continue
+        mark = " ✅" if ref in ev.triggered else ""
+        sign = "-" if ref.drop_pct(p.price) >= 0 else "+"
+        embed["fields"].append(
+            {
+                "name": ref.label,
+                "value": f"{ref.value:,}원 ({sign}{abs(ref.drop_pct(p.price)):.0f}%){mark}",
+                "inline": True,
+            }
+        )
+    if p.airline:
+        embed["fields"].append({"name": "항공사", "value": p.airline, "inline": True})
+    if p.stops is not None:
+        stops = "직항" if p.stops == 0 else f"경유 {p.stops}회"
+        embed["fields"].append({"name": "경유", "value": stops, "inline": True})
+    embed["url"] = search_url(p.route, p.depart.isoformat())
+    return embed
 
 
 def random_test_embed(rng: random.Random | None = None, today: date | None = None) -> dict:

@@ -1,4 +1,8 @@
-"""사용법: python -m tracker collect [--dry-run] [--dump-raw DIR] [--routes ICN-NRT,...]"""
+"""사용법:
+python -m tracker collect [--dry-run] [--dump-raw DIR] [--routes ICN-NRT,...]
+python -m tracker analyze [--dry-run] [--notify]
+python -m tracker notify-test
+"""
 
 from __future__ import annotations
 
@@ -94,6 +98,75 @@ def cmd_collect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _write_summary(md: str) -> None:
+    print(md)
+    if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(summary, "a", encoding="utf-8") as fh:
+            fh.write(md)
+
+
+def cmd_analyze(args: argparse.Namespace) -> int:
+    from . import alerts
+    from .analysis import Analyzer
+    from .notifier import WEBHOOK_ENV, NotifyError, build_evaluation_embed, send_discord
+
+    cfg = load_config()
+    history = load_history(DATA_DIR / "history.json")
+    baseline = read_json(DATA_DIR / "baseline_2024_2025.json", {})
+    analyzer = Analyzer(history["records"], baseline, cfg.settings.get("analysis"))
+    today = datetime.now(UTC).date()
+    now = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+    deals = analyzer.deals(today)
+    cache_path = DATA_DIR / "alert_cache.json"
+    cache = alerts.normalize_cache(read_json(cache_path, {}))
+    pruned = alerts.prune_cache(cache, today)
+    sel = alerts.select(deals, cache, cfg.settings.get("alerts"))
+
+    lines = [
+        f"### 특가 분석 ({now})",
+        "",
+        f"후보 {len(deals)}건, 중복 차단 {sel.duplicates}건, 상한 초과 보류 {sel.capped}건, "
+        f"발송 대상 {len(sel.send)}건",
+        "",
+        "| 노선 | 출발일 | 가격 | 기준 | 할인 |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for ev in sel.send:
+        b = ev.best
+        lines.append(
+            f"| {ev.point.route} | {ev.point.depart} | {ev.point.price:,} | "
+            f"{b.label} {b.value:,} | -{b.drop_pct(ev.point.price):.0f}% |"
+        )
+
+    status = 0
+    sent = 0
+    if args.notify and sel.send and not args.dry_run:
+        if not os.environ.get(WEBHOOK_ENV):
+            lines += ["", f"{WEBHOOK_ENV}가 없어 발송하지 않음"]
+            print(f"::warning::{WEBHOOK_ENV} 없음, 알림 생략")
+        else:
+            for i in range(0, len(sel.send), 10):
+                chunk = sel.send[i : i + 10]
+                try:
+                    send_discord([build_evaluation_embed(ev) for ev in chunk])
+                except NotifyError as exc:
+                    # 캐시에 넣지 않았으므로 다음 실행에서 다시 시도된다
+                    print(f"::error::Discord 발송 실패: {exc}")
+                    status = 1
+                    break
+                alerts.mark_sent(cache, chunk, now)
+                sent += len(chunk)
+            lines += ["", f"Discord 발송 {sent}건"]
+
+    if not args.dry_run:
+        if sent or pruned or not cache_path.exists() or read_json(cache_path, {}) != cache:
+            write_json_atomic(cache_path, cache)
+        write_json_atomic(DATA_DIR / "analysis.json", analyzer.summary(today))
+    _write_summary("\n".join(lines) + "\n")
+    return status
+
+
 def cmd_notify_test(args: argparse.Namespace) -> int:
     from .notifier import NotifyError, random_test_embed, send_discord
 
@@ -116,9 +189,13 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 결과만 출력")
     c.add_argument("--dump-raw", metavar="DIR", help="원본 응답을 DIR에 저장(픽스처용)")
     c.add_argument("--routes", help="쉼표로 구분한 노선 id만 수집")
+    a = sub.add_parser("analyze", help="시세 비교 분석, analysis.json 갱신, 특가 알림")
+    a.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 발송하지 않음")
+    a.add_argument("--notify", action="store_true", help="특가를 Discord로 발송")
     sub.add_parser("notify-test", help="무작위 테스트 알림을 Discord로 1건 발송")
     args = p.parse_args(argv)
-    return {"collect": cmd_collect, "notify-test": cmd_notify_test}[args.cmd](args)
+    handlers = {"collect": cmd_collect, "analyze": cmd_analyze, "notify-test": cmd_notify_test}
+    return handlers[args.cmd](args)
 
 
 if __name__ == "__main__":
