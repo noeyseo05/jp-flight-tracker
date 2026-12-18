@@ -61,6 +61,8 @@ def _setup_data(tmp_path, monkeypatch):
             "depart_date": f"2099-02-{d:02d}",
             "price_krw": 50_000 if d == 10 else 100_000,
             "source": "travelpayouts",
+            "airline": "7C",
+            "stops": 0,
         }
         for d in range(1, 21)
     ]

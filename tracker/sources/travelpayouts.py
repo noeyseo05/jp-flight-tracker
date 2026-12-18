@@ -10,7 +10,7 @@ import os
 from datetime import date
 from typing import Any
 
-from ..models import Quote, Route, parse_iso_date
+from ..models import Quote, QuoteFilter, Route, parse_iso_date
 from .base import PriceSource, SourceError, cheapest_per_date
 
 API_URL = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates"
@@ -26,7 +26,12 @@ def months_between(start: date, end: date) -> list[str]:
 
 
 def parse_response(
-    payload: Any, route: Route, start: date, end: date, currency: str
+    payload: Any,
+    route: Route,
+    start: date,
+    end: date,
+    currency: str,
+    qfilter: QuoteFilter | None = None,
 ) -> list[Quote]:
     if not isinstance(payload, dict) or payload.get("success") is not True:
         err = payload.get("error") if isinstance(payload, dict) else None
@@ -52,6 +57,9 @@ def parse_response(
         if not (start <= depart <= end) or price <= 0:
             continue
         transfers = item.get("transfers")
+        stops = transfers if isinstance(transfers, int) else None
+        if qfilter and not qfilter.allows(item.get("airline"), stops):
+            continue
         quotes.append(
             Quote(
                 route=route.id,
@@ -60,7 +68,7 @@ def parse_response(
                 price_krw=price,
                 source=TravelpayoutsSource.name,
                 airline=item.get("airline"),
-                stops=transfers if isinstance(transfers, int) else None,
+                stops=stops,
             )
         )
     return quotes
@@ -80,6 +88,7 @@ class TravelpayoutsSource(PriceSource):
         http = self.settings["http"]
         cfg = self.settings.get("travelpayouts", {})
         currency = self.settings["currency"]
+        qfilter = QuoteFilter.from_settings(self.settings)
         headers = {"X-Access-Token": os.environ[TOKEN_ENV], "Accept-Encoding": "gzip"}
         quotes: list[Quote] = []
         errors: list[str] = []
@@ -90,7 +99,8 @@ class TravelpayoutsSource(PriceSource):
                 "destination": route.destination,
                 "departure_at": month,
                 "one_way": "true",
-                "direct": "false",
+                # one_way=true면 날짜마다 최저가 1건만 온다. 직항만 원하면 API에서 거른다
+                "direct": "true" if qfilter.direct_only else "false",
                 "currency": currency,
                 "sorting": "price",
                 "limit": cfg.get("limit", 1000),
@@ -108,7 +118,7 @@ class TravelpayoutsSource(PriceSource):
                     backoff=http["backoff_seconds"],
                 )
                 self.dump_raw(f"{route.id}_{month}", payload)
-                quotes.extend(parse_response(payload, route, start, end, currency))
+                quotes.extend(parse_response(payload, route, start, end, currency, qfilter))
             except SourceError as exc:
                 errors.append(f"{month}: {exc}")
         if errors and len(errors) == len(months):

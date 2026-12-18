@@ -59,3 +59,13 @@ def test_real_fixtures_parse_if_present():
             date(2100, 1, 1),
             "krw",
         )
+
+
+def test_parse_applies_airline_and_direct_filter():
+    from tracker.models import QuoteFilter
+
+    qf = QuoteFilter(frozenset({"7C", "KE"}), direct_only=True)
+    quotes = parse_response(
+        load("travelpayouts_synthetic.json"), ROUTE, date(2027, 1, 1), date(2027, 3, 31), "krw", qf
+    )
+    assert [(q.airline, q.price_krw) for q in quotes] == [("7C", 189000)]  # TW 제외

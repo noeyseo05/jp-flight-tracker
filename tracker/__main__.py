@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .collector import CollectReport, collect
 from .config import DATA_DIR, load_config
+from .models import QuoteFilter
 from .sources import build_sources
 from .storage import load_history, merge_records, read_json, save_history, write_json_atomic
 
@@ -24,15 +25,22 @@ def _summary_md(report: CollectReport, started: str, added: int | None) -> str:
     lines = [
         f"### 수집 결과 ({started})",
         "",
-        "| 노선 | 소스 | 건수 | 최저가(KRW) | 오류 |",
-        "| --- | --- | --- | --- | --- |",
+        "| 노선 | 소스 | 건수 | 보충 | 최저가(KRW) | 오류 |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for r in report.results:
         low = min((q.price_krw for q in r.quotes), default=None)
+        filled = report.filled.get(r.route, "-")
         lines.append(
-            f"| {r.route} | {r.source or '-'} | {len(r.quotes)} | "
+            f"| {r.route} | {r.source or '-'} | {len(r.quotes)} | {filled} | "
             f"{f'{low:,}' if low else '-'} | {'; '.join(r.errors)[:200] or '-'} |"
         )
+    for name, h in report.health.items():
+        if h.errors:
+            lines += [
+                "",
+                f"{name}: {h.ok}/{h.attempts} 성공, 오류 예: {'; '.join(h.errors[:3])[:300]}",
+            ]
     if report.skipped_sources:
         lines += [
             "",
@@ -51,8 +59,23 @@ def cmd_collect(args: argparse.Namespace) -> int:
         routes = [r for r in routes if r.id in wanted]
     now = datetime.now(UTC).replace(microsecond=0)
     started = now.isoformat().replace("+00:00", "Z")
-    sources = build_sources(cfg.settings, raw_dir=Path(args.dump_raw) if args.dump_raw else None)
-    report = collect(routes, sources, now.date(), cfg.settings["horizon_days"])
+    raw_dir = Path(args.dump_raw) if args.dump_raw else None
+    sources = build_sources(cfg.settings, raw_dir=raw_dir)
+    qfilter = QuoteFilter.from_settings(cfg.settings)
+    gap = cfg.settings.get("gap_fill") or {}
+    filler = None
+    if gap.get("source"):
+        filler = build_sources({**cfg.settings, "sources": [gap["source"]]}, raw_dir=raw_dir)[0]
+    report = collect(
+        routes,
+        sources,
+        now.date(),
+        cfg.settings["horizon_days"],
+        qfilter,
+        filler=filler,
+        fill_per_route=gap.get("max_dates_per_route", 8),
+        rotation=now.hour,
+    )
 
     added = None
     if not args.dry_run:
@@ -68,6 +91,15 @@ def cmd_collect(args: argparse.Namespace) -> int:
         runs["consecutive_total_failures"] = (
             runs.get("consecutive_total_failures", 0) + 1 if all_failed else 0
         )
+        health = runs.setdefault("source_health", {})
+        for name, h in report.health.items():
+            cur = health.setdefault(name, {"consecutive_failures": 0})
+            if h.failed:
+                cur["consecutive_failures"] = cur.get("consecutive_failures", 0) + 1
+                cur["last_error"] = "; ".join(h.errors[:3])[:300]
+            elif h.attempts:
+                cur["consecutive_failures"] = 0
+                cur["last_ok_at"] = started
         runs["runs"].append(
             {
                 "started_at": started,
@@ -78,6 +110,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
                 "quotes": len(report.quotes),
                 "added": added,
                 "skipped_sources": report.skipped_sources,
+                "filled": report.filled,
                 "routes": {
                     r.route: {"source": r.source, "quotes": len(r.quotes), "errors": r.errors}
                     for r in report.results
@@ -97,6 +130,14 @@ def cmd_collect(args: argparse.Namespace) -> int:
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(md)
+    # 워크플로 요약 화면의 주석으로도 남겨 로그를 열지 않아도 보이게 한다
+    counts = ", ".join(
+        f"{r.route} {len(r.quotes)}(+{report.filled.get(r.route, 0)})" for r in report.results
+    )
+    print(f"::notice::수집 건수(보충): {counts}")
+    for name, h in report.health.items():
+        if h.failed:
+            print(f"::warning::{name} 이번 실행 전부 실패: {'; '.join(h.errors[:3])[:300]}")
     for r in report.results:
         if not r.ok:
             print(f"::warning::{r.route} 수집 실패: {'; '.join(r.errors)[:300]}")
@@ -119,7 +160,10 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     cfg = load_config()
     history = load_history(DATA_DIR / "history.json")
     baseline = read_json(DATA_DIR / "baseline_2024_2025.json", {})
-    analyzer = Analyzer(history["records"], baseline, cfg.settings.get("analysis"))
+    # 수집 조건(항공사·직항)이 바뀌기 전 레코드도 같은 조건으로 걸러 비교 기준을 맞춘다
+    qfilter = QuoteFilter.from_settings(cfg.settings)
+    records = [r for r in history["records"] if qfilter.allows(r.get("airline"), r.get("stops"))]
+    analyzer = Analyzer(records, baseline, cfg.settings.get("analysis"))
     today = datetime.now(UTC).date()
     now = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
@@ -188,6 +232,10 @@ def cmd_report(args: argparse.Namespace) -> int:
     state_path = DATA_DIR / "report_state.json"
     state = read_json(state_path, {})
     plan = movement.plan_reports(m, now, state, cfg.settings.get("reports"))
+    health = movement.plan_health(
+        read_json(DATA_DIR / "runs.json", {}), now, plan.state, cfg.settings.get("reports")
+    )
+    plan = movement.Plan(health.embeds + plan.embeds, health.kinds + plan.kinds, health.state)
     if args.force:
         builders = {
             "daily": lambda: movement.daily_embed(m, now),
