@@ -360,6 +360,30 @@
       "reference_label": "1월 평균가",
       "reference_krw": 260981,
       "drop_pct": 25.4
+    },
+    {
+      "sent_at": "2026-12-18T14:00:06Z",
+      "route": "ICN-HND",
+      "city": "tokyo",
+      "depart": "2027-01-28",
+      "price_krw": 196264,
+      "airline": "MM",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 264041,
+      "drop_pct": 25.7
+    },
+    {
+      "sent_at": "2026-12-18T14:00:06Z",
+      "route": "ICN-HND",
+      "city": "tokyo",
+      "depart": "2027-01-19",
+      "price_krw": 197703,
+      "airline": "MM",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 263993,
+      "drop_pct": 25.1
     }
   ]
 }

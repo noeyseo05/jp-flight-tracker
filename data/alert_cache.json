@@ -150,6 +150,16 @@
       "price_krw": 194722,
       "sent_at": "2026-12-18T08:14:50Z",
       "reason": "monthly"
+    },
+    "ICN-HND|2027-01-28": {
+      "price_krw": 196264,
+      "sent_at": "2026-12-18T14:00:06Z",
+      "reason": "monthly"
+    },
+    "ICN-HND|2027-01-19": {
+      "price_krw": 197703,
+      "sent_at": "2026-12-18T14:00:06Z",
+      "reason": "monthly"
     }
   }
 }
