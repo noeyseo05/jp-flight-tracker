@@ -24,7 +24,8 @@ travelpayouts:
 google_flights:
   sample_offsets_days: [7, 14, 30, 45, 60, 90]   # 날짜별 조회라 표본 날짜만 수집
   delay_seconds: 2
-  timeout_seconds: 30
+  timeout_seconds: 20      # 요청 1건 시간 제한
+  stop_after_errors: 4     # 한 실행에서 연속 이만큼 실패하면 남은 보충 조회를 건너뜀
 
 runs_keep: 500            # runs.json에 보관할 실행 기록 수
 

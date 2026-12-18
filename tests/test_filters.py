@@ -130,3 +130,20 @@ def test_health_alert_after_3_failures_repeat_daily_and_recover():
     rec = movement.plan_health(runs(0), NOW + timedelta(hours=25), again.state)
     assert rec.kinds == ["recovered:google_flights"]
     assert movement.plan_health(runs(0), NOW + timedelta(hours=26), rec.state).kinds == []
+
+
+def test_google_stops_after_consecutive_errors(monkeypatch):
+    from tracker.sources import google_flights as gf
+
+    src = gf.GoogleFlightsSource({"google_flights": {"delay_seconds": 0, "stop_after_errors": 2}})
+    calls = []
+
+    def boom(route, depart):
+        calls.append(depart)
+        raise RuntimeError("blocked")
+
+    monkeypatch.setattr(src, "_search", boom)
+    days = [date(2027, 1, d) for d in range(1, 6)]
+    r1 = src.fetch_dates(ROUTE, days)
+    r2 = src.fetch_dates(ROUTE, days)  # 다음 노선도 건너뜀
+    assert len(calls) == 2 and r1.attempts == 2 and r2.attempts == 0

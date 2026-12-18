@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import date, timedelta
 from typing import Any
 
@@ -60,6 +58,12 @@ def cheapest_quote(
 class GoogleFlightsSource(PriceSource):
     name = "google_flights"
 
+    def __init__(self, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self._streak = 0  # 이 실행에서 연속 실패한 조회 수
+        self._client: Any = None
+        self._url = ""
+
     def available(self) -> tuple[bool, str]:
         try:
             import fast_flights  # noqa: F401
@@ -67,14 +71,24 @@ class GoogleFlightsSource(PriceSource):
             return False, f"fast-flights 불러오기 실패: {type(exc).__name__}: {exc}"
         return True, ""
 
+    def _fetch_html(self, query: Any) -> str:
+        """fast-flights의 fetch_flights_html과 같은 요청에 시간 제한만 더한다."""
+        if self._client is None:
+            from fast_flights.fetcher import URL
+            from primp import Client
+
+            self._url = URL
+            self._client = Client(
+                impersonate="chrome_145",
+                impersonate_os="macos",
+                referer=True,
+                cookie_store=True,
+                timeout=self.settings.get("google_flights", {}).get("timeout_seconds", 20),
+            )
+        return self._client.get(self._url, params=query.params()).text
+
     def _search(self, route: Route, depart: date) -> list[Any]:
-        from fast_flights import (
-            FlightQuery,
-            FlightsNotFound,
-            Passengers,
-            create_query,
-            fetch_flights_html,
-        )
+        from fast_flights import FlightQuery, FlightsNotFound, Passengers, create_query
         from fast_flights.parser import parse
 
         query = create_query(
@@ -89,7 +103,7 @@ class GoogleFlightsSource(PriceSource):
             language="ko",
             currency=self.settings["currency"].upper(),
         )
-        html = fetch_flights_html(query)
+        html = self._fetch_html(query)
         try:
             return list(parse(html))
         except FlightsNotFound:
@@ -100,36 +114,37 @@ class GoogleFlightsSource(PriceSource):
 
     def fetch_dates(self, route: Route, dates: list[date]) -> FillResult:
         cfg = self.settings.get("google_flights", {})
-        timeout = cfg.get("timeout_seconds", 30)
         qfilter = QuoteFilter.from_settings(self.settings)
         res = FillResult()
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            for i, depart in enumerate(dates):
-                if i:
-                    time.sleep(cfg.get("delay_seconds", 2))
-                res.attempts += 1
-                try:
-                    flights = pool.submit(self._search, route, depart).result(timeout=timeout)
-                except FutureTimeout:
-                    res.errors.append(f"{depart}: timeout")
-                    continue
-                except Exception as exc:  # 파서 깨짐·차단 등 모든 예외를 소스 실패로 처리
-                    res.errors.append(f"{depart}: {type(exc).__name__}: {str(exc)[:120]}")
-                    continue
-                self.dump_raw(
-                    f"{route.id}_{depart}",
-                    [
-                        {
-                            "price": getattr(f, "price", None),
-                            "airlines": getattr(f, "airlines", None),
-                            "stops": _stops(f),
-                        }
-                        for f in flights[:10]
-                    ],
-                )
-                q = cheapest_quote(flights, route, depart, qfilter)
-                if q:
-                    res.quotes.append(q)
+        # 막혔을 때 실행 전체가 길어지지 않도록, 한 실행에서 연속 실패가 쌓이면 남은 조회를 건너뛴다
+        stop_after = cfg.get("stop_after_errors", 4)
+        for i, depart in enumerate(dates):
+            if self._streak >= stop_after:
+                break
+            if i:
+                time.sleep(cfg.get("delay_seconds", 2))
+            res.attempts += 1
+            try:
+                flights = self._search(route, depart)
+            except Exception as exc:  # 파서 깨짐·차단 등 모든 예외를 소스 실패로 처리
+                res.errors.append(f"{depart}: {type(exc).__name__}: {str(exc)[:120]}")
+                self._streak += 1
+                continue
+            self._streak = 0
+            self.dump_raw(
+                f"{route.id}_{depart}",
+                [
+                    {
+                        "price": getattr(f, "price", None),
+                        "airlines": getattr(f, "airlines", None),
+                        "stops": _stops(f),
+                    }
+                    for f in flights[:10]
+                ],
+            )
+            q = cheapest_quote(flights, route, depart, qfilter)
+            if q:
+                res.quotes.append(q)
         return res
 
     def fetch(self, route: Route, start: date, end: date) -> list[Quote]:
