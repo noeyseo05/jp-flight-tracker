@@ -162,7 +162,12 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     if not args.dry_run:
         if sent or pruned or not cache_path.exists() or read_json(cache_path, {}) != cache:
             write_json_atomic(cache_path, cache)
-        write_json_atomic(DATA_DIR / "analysis.json", analyzer.summary(today))
+        write_json_atomic(DATA_DIR / "analysis.json", analyzer.dashboard(today))
+        if sent:
+            log_path = DATA_DIR / "alert_log.json"
+            log = read_json(log_path, {})
+            alerts.append_log(log, sel.send[:sent], now, cfg.settings.get("alerts"))
+            write_json_atomic(log_path, log)
     _write_summary("\n".join(lines) + "\n")
     return status
 

@@ -5,3 +5,4 @@ __pycache__/
 .ruff_cache/
 .env
 raw/
+docs/data/        # 로컬 미리보기용 복사본 (배포 때는 워크플로가 data/에서 복사)

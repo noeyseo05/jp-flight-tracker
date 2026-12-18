@@ -109,3 +109,42 @@ def test_summary_verdict():
 
     none = Analyzer(records, None).summary(TODAY)["months"][0]
     assert none["verdict"] is None
+
+
+def test_current_table_levels_and_deal_flags():
+    records = month_of(lambda d: 70_000 if d == 10 else (130_000 if d == 11 else 100_000))
+    rows = {r["depart"]: r for r in Analyzer(records, None).current_table(TODAY)}
+    cheap, pricey, flat = rows["2027-01-10"], rows["2027-01-11"], rows["2027-01-12"]
+    assert cheap["level"] == "cheap" and cheap["deal"] == ["monthly"]
+    assert cheap["monthly_diff_pct"] < -25 and cheap["weekly_avg_krw"] is None
+    assert pricey["level"] == "expensive" and pricey["deal"] == []
+    assert flat["level"] == "normal"
+    assert cheap["verdict"] is None  # 작년 기준이 없으면 판정 보류
+
+
+def test_current_table_without_refs_has_no_level():
+    rows = Analyzer([rec(TODAY, "2027-01-05", 90_000)], None).current_table(TODAY)
+    assert rows[0]["level"] is None and rows[0]["monthly_avg_krw"] is None
+
+
+def test_trend_takes_daily_low_per_route_and_skips_past_departures():
+    d1, d2 = TODAY - timedelta(days=1), TODAY
+    records = [
+        rec(d1, "2027-01-05", 120_000),
+        rec(d1, "2027-01-06", 90_000),
+        rec(d1, d1 - timedelta(days=1), 10_000),  # 이미 지난 출발편
+        rec(d2, "2027-01-05", 95_000),
+        rec(d2, "2027-01-05", 80_000, route="ICN-KIX", city="osaka"),
+    ]
+    trend = Analyzer(records, None).trend()
+    assert [(t["day"], t["route"], t["min_krw"]) for t in trend] == [
+        (d1.isoformat(), "ICN-NRT", 90_000),
+        (d2.isoformat(), "ICN-KIX", 80_000),
+        (d2.isoformat(), "ICN-NRT", 95_000),
+    ]
+
+
+def test_dashboard_merges_summary():
+    out = Analyzer(month_of(lambda d: 100_000), None).dashboard(TODAY)
+    assert out["generated_for"] == TODAY.isoformat()
+    assert len(out["current"]) == 20 and len(out["trend"]) == 1 and out["months"]

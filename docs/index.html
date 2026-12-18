@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>일본 항공권 시세 트래커</title>
+  <meta name="description" content="인천·김포 출발 도쿄·오사카·후쿠오카·삿포로 편도 항공권 시세 추이와 특가 알림">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="page-head">
+    <div>
+      <h1>일본 항공권 시세 트래커</h1>
+      <p class="sub">인천·김포 출발 편도 최저가 · 6시간마다 자동 수집</p>
+    </div>
+    <p class="updated" id="updated">데이터 불러오는 중…</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="now-h">
+      <h2 id="now-h">지금 가장 싼 항공권</h2>
+      <p class="hint">앞으로 90일 출발편 중 최저가. 판정은 같은 노선의 출발 월 평균가와 최근 7일 평균가 대비예요.</p>
+      <div class="tiles" id="tiles"></div>
+      <p class="hint" id="yoy-note"></p>
+    </section>
+
+    <section aria-labelledby="trend-h">
+      <div class="section-head">
+        <h2 id="trend-h">시세 추이</h2>
+        <label class="control">보기
+          <select id="trend-scope"></select>
+        </label>
+      </div>
+      <p class="hint">수집한 날마다 그날 검색된 출발편 중 최저가예요. 점에 올리면 출발일과 노선이 보여요.</p>
+      <div class="chart-box"><canvas id="trend-chart" aria-label="도시별 최저가 추이 차트" role="img"></canvas></div>
+      <details class="table-view">
+        <summary>표로 보기</summary>
+        <div class="scroll" id="trend-table"></div>
+      </details>
+    </section>
+
+    <section aria-labelledby="cal-h">
+      <div class="section-head">
+        <h2 id="cal-h">출발일별 가격</h2>
+        <label class="control">노선
+          <select id="cal-route"></select>
+        </label>
+      </div>
+      <p class="hint">칸의 숫자는 만원 단위 최저가예요. 색은 같은 달 다른 출발일 평균 대비이고, ★는 특가 알림 조건에 걸린 날이에요.</p>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw lv-c2"></i>20% 이상 쌈</span>
+        <span><i class="sw lv-c1"></i>10~20% 쌈</span>
+        <span><i class="sw lv-0"></i>평균 ±10%</span>
+        <span><i class="sw lv-e1"></i>10~20% 비쌈</span>
+        <span><i class="sw lv-e2"></i>20% 이상 비쌈</span>
+        <span><i class="sw lv-na"></i>비교 기준 없음</span>
+      </div>
+      <div class="calendars" id="calendars"></div>
+      <div class="detail" id="cal-detail" aria-live="polite">날짜에 마우스를 올리거나 눌러서 자세히 보세요.</div>
+    </section>
+
+    <section aria-labelledby="month-h">
+      <h2 id="month-h">출발 월별 요약</h2>
+      <p class="hint">작년·재작년 같은 달과의 비교는 실측 데이터가 1년 쌓인 뒤(2027년 12월)부터 표시돼요.</p>
+      <div class="scroll" id="months"></div>
+    </section>
+
+    <section aria-labelledby="alert-h">
+      <h2 id="alert-h">최근 특가 알림</h2>
+      <p class="hint">디스코드로 보낸 알림 기록이에요. 최근 30건까지 보여요.</p>
+      <ul class="alerts" id="alerts"></ul>
+    </section>
+  </main>
+
+  <footer>
+    가격은 Travelpayouts(Aviasales) 검색 캐시 기준이며 실제 예약가와 다를 수 있어요.
+    <a href="https://github.com/noeyseo05/jp-flight-tracker">소스 코드</a>
+  </footer>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
