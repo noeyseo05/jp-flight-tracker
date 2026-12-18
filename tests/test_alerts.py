@@ -89,10 +89,17 @@ def test_cli_sends_once_then_dedupes(tmp_path, monkeypatch):
     assert len(sent) == 1 and len(sent[0]) == 1
     cache = json.loads((tmp_path / "alert_cache.json").read_text())
     assert cache["sent"]["ICN-NRT|2099-02-10"]["price_krw"] == 50_000
-    assert (tmp_path / "analysis.json").exists()
+    analysis = json.loads((tmp_path / "analysis.json").read_text())
+    assert {"months", "current", "trend"} <= analysis.keys()
+    log = json.loads((tmp_path / "alert_log.json").read_text())
+    assert [(a["route"], a["depart"], a["price_krw"]) for a in log["alerts"]] == [
+        ("ICN-NRT", "2099-02-10", 50_000)
+    ]
 
     assert cli.cmd_analyze(args) == 0
     assert len(sent) == 1  # 두 번째 실행은 중복 차단
+    log = json.loads((tmp_path / "alert_log.json").read_text())
+    assert len(log["alerts"]) == 1
 
 
 def test_cli_failed_send_is_retried_next_run(tmp_path, monkeypatch):
@@ -106,3 +113,13 @@ def test_cli_failed_send_is_retried_next_run(tmp_path, monkeypatch):
     assert cli.cmd_analyze(cli.argparse.Namespace(dry_run=False, notify=True)) == 1
     cache = json.loads((tmp_path / "alert_cache.json").read_text())
     assert cache["sent"] == {}
+    assert not (tmp_path / "alert_log.json").exists()
+
+
+def test_append_log_keeps_recent_and_survives_bad_doc():
+    log = {"alerts": "broken"}
+    for d in range(1, 6):
+        alerts.append_log(log, [ev(depart=date(2027, 1, d))], f"t{d}", {"log_keep": 3})
+    assert [a["depart"] for a in log["alerts"]] == ["2027-01-03", "2027-01-04", "2027-01-05"]
+    a = log["alerts"][-1]
+    assert a["reason"] == "monthly" and a["reference_krw"] == 100_000 and a["drop_pct"] == 30.0

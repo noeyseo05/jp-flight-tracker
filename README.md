@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | 1 | 수집 파이프라인 (`tracker/`, `collect.yml`) | 완료 |
 | 2 | 시세 비교 분석 + Discord 특가 알림 (`analysis.py`, `alerts.py`) | 완료 |
-| 3 | GitHub Pages 대시보드 (`docs/`) | 예정 |
+| 3 | GitHub Pages 대시보드 (`docs/`, `pages.yml`) | 완료 |
 
 ## 수집 방식
 
@@ -33,7 +33,8 @@
 | `data/series/YYYY-MM.csv` | 실행마다 노선별 최저가·최저가 출발일·평균가 (scope=`all` 또는 출발 월). 시간·일·주 변동 계산용 |
 | `data/ticks/YYYY-MM.csv` | 노선·출발일 가격이 바뀐 경우만 한 줄 (`prev_krw` = 직전 가격). 마지막 가격은 `ticks/latest.json` |
 | `data/report_state.json` | 정기 리포트·즉시 알림 마지막 발송 기록 |
-| `data/analysis.json` | 노선·출발 월별 평균가·최저가·작년 대비 판정 (대시보드용) |
+| `data/analysis.json` | 대시보드용. 노선·출발 월별 요약(`months`), 출발일별 현재가와 기준 대비(`current`), 수집일별 최저가 추이(`trend`) |
+| `data/alert_log.json` | 보낸 알림 목록 (최근 200건, 대시보드 '최근 특가 알림') |
 
 ## 특가 판정과 알림
 
@@ -68,6 +69,31 @@
 
 발송에 실패하면 기록을 남기지 않아 다음 실행에서 다시 보냅니다. 수동 발송: `python -m tracker report --notify --force daily`.
 
+## 대시보드
+
+주소: https://noeyseo05.github.io/jp-flight-tracker/
+
+- 도시별 지금 최저가와 판정(같은 노선 출발 월 평균가·최근 7일 평균가 대비 ±10%)
+- 수집일별 최저가 추이 차트(도시별, 또는 한 도시의 노선별)
+- 노선별 출발일 달력: 칸마다 최저가(만원), 같은 달 평균 대비 색, 특가 조건이면 ★
+- 출발 월별 요약표(작년·재작년 비교는 실측 1년이 쌓이는 2027년 12월부터)
+- 최근 특가 알림 30건
+
+정적 HTML/CSS/JS(`docs/`)와 Chart.js(`docs/vendor/`, MIT)만 쓰고 비밀값은 없습니다.
+`pages.yml`이 `collect`가 끝날 때마다 `docs/`와 `data/`의 `analysis.json`, `alert_log.json`,
+`runs.json`을 묶어 배포합니다. `history.json`은 계속 커지므로 사이트에 싣지 않고,
+필요한 집계는 `analyze`가 `analysis.json`에 미리 계산해 둡니다.
+
+처음 한 번만: Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 바꿉니다.
+
+로컬 미리보기:
+
+```bash
+python -m tracker analyze          # data/analysis.json 생성
+mkdir -p docs/data && cp data/{analysis,alert_log,runs}.json docs/data/ 2>/dev/null
+python -m http.server -d docs 8000 # http://localhost:8000
+```
+
 ## 설정
 
 - 노선: `config/routes.yaml`
@@ -94,4 +120,5 @@ python -m tracker analyze --dry-run   # 지금 데이터로 알림 후보만 출
 - `collect.yml`: 매시간 17분에 수집 후 `data/` 변경분을 커밋.
   PR에서는 dry-run으로 실제 응답만 확인하고 원본 응답을 아티팩트로 올립니다.
 - `collect.yml`은 수집 뒤 `analyze --notify`(특가)와 `report --notify`(변동 리포트)를 돌리고 `data/`를 함께 커밋합니다.
+- `pages.yml`: `collect` 완료 후, 또는 `docs/` 변경이 main에 들어오면 GitHub Pages에 배포.
 - `ci.yml`: ruff + pytest.

@@ -22,6 +22,7 @@ DEFAULTS: dict[str, Any] = {
     "renotify_drop_pct": 5,  # 이미 알린 날짜는 이만큼 더 싸져야 다시 알림
     "max_per_route": 3,  # 한 번 실행에서 노선당 최대 알림 수
     "max_per_run": 10,  # 한 번 실행에서 전체 최대 알림 수 (Discord 메시지 1건 = embed 10개)
+    "log_keep": 200,  # alert_log.json에 남길 최근 알림 수 (대시보드 알림 목록)
 }
 
 
@@ -93,3 +94,30 @@ def mark_sent(cache: dict, evs: list[Evaluation], sent_at: str) -> None:
             "sent_at": sent_at,
             "reason": best.kind if best else None,
         }
+
+
+def append_log(
+    log: dict, evs: list[Evaluation], sent_at: str, settings: dict | None = None
+) -> None:
+    """발송한 알림을 alert_log.json에 남긴다. 캐시와 달리 출발일이 지나도 지우지 않는다."""
+    cfg = {**DEFAULTS, **(settings or {})}
+    entries = log.get("alerts") if isinstance(log.get("alerts"), list) else []
+    for ev in evs:
+        b = ev.best
+        p = ev.point
+        entries.append(
+            {
+                "sent_at": sent_at,
+                "route": p.route,
+                "city": p.city,
+                "depart": p.depart.isoformat(),
+                "price_krw": p.price,
+                "airline": p.airline,
+                "reason": b.kind if b else None,
+                "reference_label": b.label if b else None,
+                "reference_krw": b.value if b else None,
+                "drop_pct": round(b.drop_pct(p.price), 1) if b else None,
+            }
+        )
+    log["schema_version"] = CACHE_SCHEMA
+    log["alerts"] = entries[-cfg["log_keep"] :]

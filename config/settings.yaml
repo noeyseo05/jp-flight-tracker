@@ -37,6 +37,7 @@ alerts:
   renotify_drop_pct: 5      # 이미 알린 노선·출발일은 이만큼 더 싸져야 다시 알림
   max_per_route: 3          # 실행 1회당 노선별 최대 알림
   max_per_run: 10           # 실행 1회당 전체 최대 알림
+  log_keep: 200             # alert_log.json에 남길 최근 알림 수 (대시보드 목록)
 
 # 시세 변동 리포트. 기록(data/series, data/ticks)은 매 실행 남기고, Discord 정기 리포트는 아래 달에만 보냄
 reports:

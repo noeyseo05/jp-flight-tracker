@@ -282,3 +282,78 @@ class Analyzer:
             "thresholds": {k: self.cfg[k] for k in DEFAULTS},
             "months": rows,
         }
+
+    # ---- 대시보드 ----
+    def _diff_pct(self, price: int, ref: Reference | None) -> float | None:
+        return None if ref is None else round((price - ref.value) / ref.value * 100, 1)
+
+    def price_level(self, price: int, refs: list[Reference]) -> str | None:
+        """월 평균·최근 7일 평균 대비 지금 가격 수준. 기준이 하나도 없으면 None."""
+        pool = [r for r in refs if r.kind in ("monthly", "weekly")]
+        if not pool:
+            return None
+        diff = (price - mean(r.value for r in pool)) / mean(r.value for r in pool) * 100
+        band = self.cfg["verdict_band_pct"]
+        if diff <= -band:
+            return "cheap"
+        if diff >= band:
+            return "expensive"
+        return "normal"
+
+    def current_table(self, today: date | None = None) -> list[dict]:
+        """최신 수집분 출발일별 가격과 각 기준 대비 차이. 대시보드 가격표·판정에 쓴다."""
+        today = today or self.latest_day
+        if today is None:
+            return []
+        rows = []
+        for p in self.current(today):
+            ev = self.evaluate(p)
+            by_kind = {r.kind: r for r in ev.refs}
+            m, w, y = by_kind.get("monthly"), by_kind.get("weekly"), by_kind.get("yoy")
+            rows.append(
+                {
+                    "route": p.route,
+                    "city": p.city,
+                    "depart": p.depart.isoformat(),
+                    "price_krw": p.price,
+                    "airline": p.airline,
+                    "stops": p.stops,
+                    "source": p.source,
+                    "collected": p.day.isoformat(),
+                    "monthly_avg_krw": m.value if m else None,
+                    "monthly_diff_pct": self._diff_pct(p.price, m),
+                    "weekly_avg_krw": w.value if w else None,
+                    "weekly_diff_pct": self._diff_pct(p.price, w),
+                    "yoy_avg_krw": y.value if y else None,
+                    "yoy_label": y.label if y else None,
+                    "yoy_diff_pct": self._diff_pct(p.price, y),
+                    "level": self.price_level(p.price, ev.refs),
+                    "verdict": self.verdict(p.price, ev.refs),
+                    "deal": [r.kind for r in ev.triggered],
+                }
+            )
+        return rows
+
+    def trend(self) -> list[dict]:
+        """수집일·도시·노선별 최저가(그날 본 앞으로의 출발편 중). 시세 추이 차트에 쓴다."""
+        lows: dict[tuple[date, str, str], Point] = {}
+        for p in self.points:
+            if p.depart < p.day:
+                continue
+            k = (p.day, p.city, p.route)
+            if k not in lows or p.price < lows[k].price:
+                lows[k] = p
+        return [
+            {
+                "day": day.isoformat(),
+                "city": city,
+                "route": route,
+                "min_krw": p.price,
+                "min_date": p.depart.isoformat(),
+            }
+            for (day, city, route), p in sorted(lows.items())
+        ]
+
+    def dashboard(self, today: date | None = None) -> dict:
+        """analysis.json 전체: 월별 요약 + 출발일별 현재가 + 추이."""
+        return {**self.summary(today), "current": self.current_table(today), "trend": self.trend()}

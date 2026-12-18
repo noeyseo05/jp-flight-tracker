@@ -1,0 +1,57 @@
+name: pages
+
+# 대시보드(docs/)와 최신 data/를 GitHub Pages에 배포한다.
+# collect가 GITHUB_TOKEN으로 올린 데이터 커밋은 push 이벤트를 만들지 않으므로
+# collect 워크플로가 끝날 때(workflow_run) 배포한다.
+on:
+  workflow_run:
+    workflows: [collect]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true   # 최신 데이터만 배포하면 되므로 대기 중인 이전 배포는 취소
+
+jobs:
+  deploy:
+    # PR에서 돈 collect(dry-run)는 데이터가 바뀌지 않으므로 배포하지 않는다
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main   # workflow_run이어도 방금 커밋된 최신 데이터를 받는다
+
+      - name: Build site
+        run: |
+          mkdir -p _site/data
+          cp -r docs/. _site/
+          # 대시보드가 읽는 파일만 공개 사이트에 싣는다 (history.json은 크기가 계속 커지므로 제외)
+          for f in analysis.json alert_log.json runs.json; do
+            if [ -f "data/$f" ]; then cp "data/$f" _site/data/; else echo "::notice::data/$f 없음"; fi
+          done
+          touch _site/.nojekyll
+          ls -la _site _site/data
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
