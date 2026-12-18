@@ -38,3 +38,12 @@ alerts:
   max_per_route: 3          # 실행 1회당 노선별 최대 알림
   max_per_run: 10           # 실행 1회당 전체 최대 알림
   log_keep: 200             # alert_log.json에 남길 최근 알림 수 (대시보드 목록)
+
+# 시세 변동 리포트. 기록(data/series, data/ticks)은 매 실행 남기고, Discord 정기 리포트는 아래 달에만 보냄
+reports:
+  active_months: [12, 1, 2]   # 정기 리포트를 보낼 달 (한국 시간). 큰 변동 알림은 1년 내내
+  summary_every_hours: 3      # 변동 요약 간격(시간). 0이면 끔
+  daily_hour_kst: 9           # 일간 요약 시각 (그 시각의 3시간 요약을 대신함)
+  weekly_weekday: 0           # 주간 요약 요일 (0=월요일, 일간 요약과 함께 발송)
+  instant_move_pct: 5         # 노선 최저가가 직전 실행보다 이만큼(%) 움직이면 즉시 알림
+  instant_cooldown_hours: 3   # 같은 노선의 즉시 알림 최소 간격

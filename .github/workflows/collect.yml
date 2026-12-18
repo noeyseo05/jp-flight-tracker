@@ -2,7 +2,7 @@ name: collect
 
 on:
   schedule:
-    - cron: "17 */6 * * *"   # 6시간마다 (정각 혼잡을 피해 17분)
+    - cron: "17 * * * *"     # 매시간 (정각 혼잡을 피해 17분). 디스코드 리포트 간격은 settings.yaml
   workflow_dispatch:
   pull_request:              # PR에서는 dry-run으로 실제 응답만 확인하고 커밋하지 않음
     paths:
@@ -64,6 +64,17 @@ jobs:
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python -m tracker analyze --notify
+
+      # 3시간 변동 요약·일간·주간 리포트(12~2월)와 큰 변동 즉시 알림
+      - name: Movement report
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python -m tracker report --notify
+
+      - name: Movement report (dry-run)
+        if: github.event_name == 'pull_request'
+        run: python -m tracker report --dry-run
 
       # 분석·알림이 실패해도 수집한 데이터와 이미 보낸 알림 기록은 커밋한다
       - name: Commit data
