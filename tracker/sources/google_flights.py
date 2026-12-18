@@ -12,21 +12,29 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import date, timedelta
 from typing import Any
 
-from ..models import Quote, Route
-from .base import PriceSource, SourceError
+from ..models import Quote, QuoteFilter, Route
+from .base import FillResult, PriceSource, SourceError
 
 
-def cheapest_quote(flights: list[Any], route: Route, depart: date) -> Quote | None:
+def _stops(f: Any) -> int | None:
+    legs = getattr(f, "flights", None) or []
+    return max(len(legs) - 1, 0) if legs else None
+
+
+def cheapest_quote(
+    flights: list[Any], route: Route, depart: date, qfilter: QuoteFilter | None = None
+) -> Quote | None:
     best = None
     for f in flights:
         price = getattr(f, "price", None)
         if not isinstance(price, int) or price <= 0:
             continue
+        if qfilter and not qfilter.allows(", ".join(getattr(f, "airlines", None) or []), _stops(f)):
+            continue
         if best is None or price < best.price:
             best = f
     if best is None:
         return None
-    legs = getattr(best, "flights", None) or []
     airlines = getattr(best, "airlines", None) or []
     return Quote(
         route=route.id,
@@ -35,7 +43,7 @@ def cheapest_quote(flights: list[Any], route: Route, depart: date) -> Quote | No
         price_krw=best.price,
         source=GoogleFlightsSource.name,
         airline=", ".join(airlines) or None,
-        stops=max(len(legs) - 1, 0) if legs else None,
+        stops=_stops(best),
     )
 
 
@@ -69,24 +77,23 @@ class GoogleFlightsSource(PriceSource):
         except FlightsNotFound:
             return []
 
-    def fetch(self, route: Route, start: date, end: date) -> list[Quote]:
+    def fetch_dates(self, route: Route, dates: list[date]) -> FillResult:
         cfg = self.settings.get("google_flights", {})
         timeout = cfg.get("timeout_seconds", 30)
-        quotes, errors = [], []
-        today = start - timedelta(days=1)  # 오프셋은 오늘 기준
-        dates = [today + timedelta(days=d) for d in cfg.get("sample_offsets_days", [])]
-        dates = [d for d in dates if start <= d <= end]
+        qfilter = QuoteFilter.from_settings(self.settings)
+        res = FillResult()
         with ThreadPoolExecutor(max_workers=1) as pool:
             for i, depart in enumerate(dates):
                 if i:
                     time.sleep(cfg.get("delay_seconds", 2))
+                res.attempts += 1
                 try:
                     flights = pool.submit(self._search, route, depart).result(timeout=timeout)
                 except FutureTimeout:
-                    errors.append(f"{depart}: timeout")
+                    res.errors.append(f"{depart}: timeout")
                     continue
-                except Exception as exc:  # 파서 깨짐 등 모든 예외를 소스 실패로 처리
-                    errors.append(f"{depart}: {type(exc).__name__}: {str(exc)[:120]}")
+                except Exception as exc:  # 파서 깨짐·차단 등 모든 예외를 소스 실패로 처리
+                    res.errors.append(f"{depart}: {type(exc).__name__}: {str(exc)[:120]}")
                     continue
                 self.dump_raw(
                     f"{route.id}_{depart}",
@@ -94,13 +101,22 @@ class GoogleFlightsSource(PriceSource):
                         {
                             "price": getattr(f, "price", None),
                             "airlines": getattr(f, "airlines", None),
+                            "stops": _stops(f),
                         }
                         for f in flights[:10]
                     ],
                 )
-                q = cheapest_quote(flights, route, depart)
+                q = cheapest_quote(flights, route, depart, qfilter)
                 if q:
-                    quotes.append(q)
-        if not quotes and errors:
-            raise SourceError("; ".join(errors[:3]))
-        return quotes
+                    res.quotes.append(q)
+        return res
+
+    def fetch(self, route: Route, start: date, end: date) -> list[Quote]:
+        """1순위 소스가 실패했을 때: 표본 날짜만 조회."""
+        cfg = self.settings.get("google_flights", {})
+        today = start - timedelta(days=1)  # 오프셋은 오늘 기준
+        dates = [today + timedelta(days=d) for d in cfg.get("sample_offsets_days", [])]
+        res = self.fetch_dates(route, [d for d in dates if start <= d <= end])
+        if not res.quotes and res.errors:
+            raise SourceError("; ".join(res.errors[:3]))
+        return res.quotes

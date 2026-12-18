@@ -419,3 +419,59 @@ def plan_reports(m: Movement, now: datetime, state: dict, settings: dict | None 
         kinds.append(f"instant:{cur.route}")
         st["instant"][cur.route] = _ts(cur.at)
     return Plan(embeds, kinds, st)
+
+
+# ---------------------------------------------------------------- 수집 상태 경고
+
+SOURCE_KO = {"travelpayouts": "Travelpayouts API", "google_flights": "Google Flights 조회"}
+COLOR_WARN = 0xF39C12
+HEALTH_DEFAULTS = {"health_fail_runs": 3, "health_repeat_hours": 24}
+
+
+def plan_health(runs: dict, now: datetime, state: dict, settings: dict | None = None) -> Plan:
+    """소스가 연속 health_fail_runs회 실패하면 경고, 실패가 이어지면 health_repeat_hours마다 다시,
+    복구되면 한 번 알린다. state["health"][소스] = {"alerted_at": ...}."""
+    cfg = {**HEALTH_DEFAULTS, **(settings or {})}
+    st = dict(state)
+    hs = dict(st.get("health") or {})
+    embeds: list[dict] = []
+    kinds: list[str] = []
+    for name, info in sorted((runs.get("source_health") or {}).items()):
+        fails = int(info.get("consecutive_failures", 0))
+        label = SOURCE_KO.get(name, name)
+        alerted = (hs.get(name) or {}).get("alerted_at")
+        if fails >= cfg["health_fail_runs"]:
+            due = not alerted or now - _parse_ts(alerted) >= timedelta(
+                hours=cfg["health_repeat_hours"]
+            )
+            if due:
+                fallback = (
+                    "Travelpayouts 값만으로 계속 수집합니다."
+                    if name != "travelpayouts"
+                    else "다른 소스로 폴백을 시도합니다."
+                )
+                embeds.append(
+                    {
+                        "title": f"⚠️ {label} 실패 ({fails}회 연속)",
+                        "description": f"{fallback}\n마지막 오류: {info.get('last_error') or '-'}",
+                        "color": COLOR_WARN,
+                        "footer": {"text": "jp-flight-tracker · 수집 상태"},
+                        "timestamp": _ts(now),
+                    }
+                )
+                kinds.append(f"health:{name}")
+                hs[name] = {"alerted_at": _ts(now)}
+        elif fails == 0 and alerted:
+            embeds.append(
+                {
+                    "title": f"✅ {label} 복구",
+                    "description": "다시 정상적으로 수집하고 있습니다.",
+                    "color": COLOR_DOWN,
+                    "footer": {"text": "jp-flight-tracker · 수집 상태"},
+                    "timestamp": _ts(now),
+                }
+            )
+            kinds.append(f"recovered:{name}")
+            hs.pop(name, None)
+    st["health"] = hs
+    return Plan(embeds, kinds, st)
