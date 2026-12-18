@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -14,6 +15,15 @@ from typing import Any
 
 from ..models import Quote, QuoteFilter, Route
 from .base import FillResult, PriceSource, SourceError
+
+
+def page_hint(html: str) -> str:
+    m = re.search(r"<title[^>]*>(.*?)</title>", html or "", re.S | re.I)
+    title = re.sub(r"\s+", " ", m.group(1)).strip()[:60] if m else "제목 없음"
+    flags = [
+        w for w in ("consent", "captcha", "unusual traffic", "sorry") if w in (html or "").lower()
+    ]
+    return f"page '{title}', {len(html or '')}B" + (f", {'/'.join(flags)}" if flags else "")
 
 
 def _stops(f: Any) -> int | None:
@@ -58,7 +68,14 @@ class GoogleFlightsSource(PriceSource):
         return True, ""
 
     def _search(self, route: Route, depart: date) -> list[Any]:
-        from fast_flights import FlightQuery, FlightsNotFound, Passengers, create_query, get_flights
+        from fast_flights import (
+            FlightQuery,
+            FlightsNotFound,
+            Passengers,
+            create_query,
+            fetch_flights_html,
+        )
+        from fast_flights.parser import parse
 
         query = create_query(
             flights=[
@@ -72,10 +89,14 @@ class GoogleFlightsSource(PriceSource):
             language="ko",
             currency=self.settings["currency"].upper(),
         )
+        html = fetch_flights_html(query)
         try:
-            return list(get_flights(query))
+            return list(parse(html))
         except FlightsNotFound:
             return []
+        except Exception as exc:
+            # 동의 화면·차단 페이지 등 파싱 실패 원인을 알 수 있게 페이지 제목과 크기를 남긴다
+            raise SourceError(f"{type(exc).__name__}: {page_hint(html)}") from exc
 
     def fetch_dates(self, route: Route, dates: list[date]) -> FillResult:
         cfg = self.settings.get("google_flights", {})
