@@ -1,6 +1,7 @@
 """사용법:
 python -m tracker collect [--dry-run] [--dump-raw DIR] [--routes ICN-NRT,...]
 python -m tracker analyze [--dry-run] [--notify]
+python -m tracker report [--dry-run] [--notify] [--force daily|weekly|summary]
 python -m tracker notify-test
 """
 
@@ -86,6 +87,11 @@ def cmd_collect(args: argparse.Namespace) -> int:
         runs["runs"] = runs["runs"][-cfg.settings.get("runs_keep", 500) :]
         write_json_atomic(runs_path, runs)
 
+        from . import movement
+
+        n_series, n_ticks = movement.record(DATA_DIR, report.quotes, now)
+        print(f"series {n_series}행, 가격 변동 {n_ticks}건 기록")
+
     md = _summary_md(report, started, added)
     print(md)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
@@ -167,6 +173,59 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return status
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    from . import movement
+    from .notifier import WEBHOOK_ENV, NotifyError, send_discord
+
+    cfg = load_config()
+    now = datetime.now(UTC).replace(microsecond=0)
+    m = movement.Movement(movement.load_series(DATA_DIR, now))
+    state_path = DATA_DIR / "report_state.json"
+    state = read_json(state_path, {})
+    plan = movement.plan_reports(m, now, state, cfg.settings.get("reports"))
+    if args.force:
+        builders = {
+            "daily": lambda: movement.daily_embed(m, now),
+            "weekly": lambda: movement.weekly_embed(m, now),
+            "summary": lambda: movement.summary_embed(
+                m, now, (cfg.settings.get("reports") or {}).get("summary_every_hours", 3) or 3
+            ),
+        }
+        if m.routes():
+            plan.embeds.insert(0, builders[args.force]())
+            plan.kinds.insert(0, f"forced:{args.force}")
+
+    lines = [
+        f"### 시세 리포트 ({now.isoformat()})",
+        "",
+        f"보낼 리포트: {', '.join(plan.kinds) or '없음'}",
+    ]
+    status = 0
+    if plan.embeds and args.notify and not args.dry_run:
+        if not os.environ.get(WEBHOOK_ENV):
+            print(f"::warning::{WEBHOOK_ENV} 없음, 리포트 생략")
+            lines.append(f"{WEBHOOK_ENV}가 없어 발송하지 않음")
+        else:
+            try:
+                for i in range(0, len(plan.embeds), 10):
+                    send_discord(plan.embeds[i : i + 10])
+            except NotifyError as exc:
+                # state를 저장하지 않으므로 다음 실행에서 다시 시도된다
+                print(f"::error::Discord 발송 실패: {exc}")
+                _write_summary("\n".join(lines) + "\n")
+                return 1
+            lines.append(f"Discord 발송 {len(plan.embeds)}건")
+    if args.dry_run:
+        import json
+
+        for e in plan.embeds:
+            print(json.dumps(e, ensure_ascii=False, indent=1))
+    elif plan.state != state:
+        write_json_atomic(state_path, plan.state)
+    _write_summary("\n".join(lines) + "\n")
+    return status
+
+
 def cmd_notify_test(args: argparse.Namespace) -> int:
     from .notifier import NotifyError, random_test_embed, send_discord
 
@@ -192,9 +251,18 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("analyze", help="시세 비교 분석, analysis.json 갱신, 특가 알림")
     a.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 발송하지 않음")
     a.add_argument("--notify", action="store_true", help="특가를 Discord로 발송")
+    rp = sub.add_parser("report", help="시간·일·주 시세 변동 리포트를 Discord로")
+    rp.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 embed만 출력")
+    rp.add_argument("--notify", action="store_true", help="Discord로 발송")
+    rp.add_argument("--force", choices=["daily", "weekly", "summary"], help="일정과 무관하게 추가")
     sub.add_parser("notify-test", help="무작위 테스트 알림을 Discord로 1건 발송")
     args = p.parse_args(argv)
-    handlers = {"collect": cmd_collect, "analyze": cmd_analyze, "notify-test": cmd_notify_test}
+    handlers = {
+        "collect": cmd_collect,
+        "analyze": cmd_analyze,
+        "report": cmd_report,
+        "notify-test": cmd_notify_test,
+    }
     return handlers[args.cmd](args)
 
 

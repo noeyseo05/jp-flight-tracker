@@ -1,6 +1,6 @@
 # jp-flight-tracker
 
-인천·김포 출발 일본 4개 도시(도쿄·오사카·후쿠오카·삿포로) 편도 항공권 시세를 6시간마다 수집해
+인천·김포 출발 일본 4개 도시(도쿄·오사카·후쿠오카·삿포로) 편도 항공권 시세를 매시간 수집해
 저장소 안 JSON 파일에 쌓습니다. 서버 없이 GitHub Actions, GitHub Pages, Discord Webhook만 사용합니다.
 
 ## 현재 단계
@@ -30,6 +30,9 @@
 | `data/runs.json` | 실행 기록. 노선별 사용 소스·건수·오류, 연속 전체 실패 횟수 |
 | `data/baseline_2024_2025.json` | 도시·월별 기준치. 출처가 확인된 값만 채움 |
 | `data/alert_cache.json` | 보낸 알림 기록 (노선·출발일별 마지막 알림가). 중복 알림 차단 |
+| `data/series/YYYY-MM.csv` | 실행마다 노선별 최저가·최저가 출발일·평균가 (scope=`all` 또는 출발 월). 시간·일·주 변동 계산용 |
+| `data/ticks/YYYY-MM.csv` | 노선·출발일 가격이 바뀐 경우만 한 줄 (`prev_krw` = 직전 가격). 마지막 가격은 `ticks/latest.json` |
+| `data/report_state.json` | 정기 리포트·즉시 알림 마지막 발송 기록 |
 | `data/analysis.json` | 노선·출발 월별 평균가·최저가·작년 대비 판정 (대시보드용) |
 
 ## 특가 판정과 알림
@@ -50,6 +53,20 @@
 - 기준치는 `source`가 채워진 값만 씁니다. 출처 없는 기준치는 무시합니다.
 - 임계치와 상한은 `config/settings.yaml`의 `analysis`, `alerts`에서 바꿉니다.
 - 저렴/보통/비쌈 판정은 작년·재작년 동기 대비 ±10% 기준이며, 기준이 없으면 판정하지 않습니다.
+
+## 시세 변동 리포트
+
+`python -m tracker report --notify`가 `data/series/`로 노선별 최저가 변동을 계산해 Discord로 보냅니다.
+시간은 한국 시간 기준이고, 정기 리포트는 `reports.active_months`(기본 12·1·2월)에만 보냅니다.
+
+| 리포트 | 시점 | 비교 |
+| --- | --- | --- |
+| 3시간 요약 | 0·3·6…21시 구간마다 첫 실행 | 3시간 전, 24시간 전 |
+| 일간 요약 | 매일 9시 (그 구간의 3시간 요약 대신) | 24시간 전, 7일 전, 24시간 최저가 범위 |
+| 주간 요약 | 월요일 9시 (일간과 같은 메시지) | 7일 전, 28일 전, 7일 최저가 범위 |
+| 큰 변동 | 노선 최저가가 직전 실행보다 5% 이상 변동, 노선별 3시간 쿨다운 | 직전 실행 (1년 내내) |
+
+발송에 실패하면 기록을 남기지 않아 다음 실행에서 다시 보냅니다. 수동 발송: `python -m tracker report --notify --force daily`.
 
 ## 설정
 
@@ -74,7 +91,7 @@ python -m tracker analyze --dry-run   # 지금 데이터로 알림 후보만 출
 
 ## 워크플로
 
-- `collect.yml`: 6시간마다(UTC 00:17, 06:17, 12:17, 18:17) 수집 후 `data/` 변경분을 커밋.
+- `collect.yml`: 매시간 17분에 수집 후 `data/` 변경분을 커밋.
   PR에서는 dry-run으로 실제 응답만 확인하고 원본 응답을 아티팩트로 올립니다.
-- `collect.yml`은 수집 뒤 `analyze --notify`로 분석·알림하고 `data/`를 함께 커밋합니다.
+- `collect.yml`은 수집 뒤 `analyze --notify`(특가)와 `report --notify`(변동 리포트)를 돌리고 `data/`를 함께 커밋합니다.
 - `ci.yml`: ruff + pytest.
