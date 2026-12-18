@@ -50,6 +50,56 @@
       "price_krw": 103861,
       "sent_at": "2026-12-18T02:55:26Z",
       "reason": "monthly"
+    },
+    "ICN-KIX|2026-12-26": {
+      "price_krw": 104048,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
+    },
+    "ICN-FUK|2027-02-02": {
+      "price_krw": 139067,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
+    },
+    "ICN-HND|2027-02-10": {
+      "price_krw": 165759,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
+    },
+    "ICN-FUK|2027-03-09": {
+      "price_krw": 106697,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
+    },
+    "ICN-FUK|2026-12-26": {
+      "price_krw": 128973,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
+    },
+    "GMP-HND|2027-01-29": {
+      "price_krw": 215203,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
+    },
+    "ICN-NRT|2026-12-26": {
+      "price_krw": 118028,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
+    },
+    "GMP-HND|2026-12-28": {
+      "price_krw": 177040,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
+    },
+    "ICN-NRT|2027-01-30": {
+      "price_krw": 158702,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
+    },
+    "ICN-KIX|2026-12-22": {
+      "price_krw": 113357,
+      "sent_at": "2026-12-18T03:55:38Z",
+      "reason": "monthly"
     }
   }
 }

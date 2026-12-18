@@ -120,6 +120,126 @@
       "reference_label": "12월 평균가",
       "reference_krw": 153606,
       "drop_pct": 32.4
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "ICN-KIX",
+      "city": "osaka",
+      "depart": "2026-12-26",
+      "price_krw": 104048,
+      "airline": "TW",
+      "reason": "monthly",
+      "reference_label": "12월 평균가",
+      "reference_krw": 153555,
+      "drop_pct": 32.2
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "ICN-FUK",
+      "city": "fukuoka",
+      "depart": "2027-02-02",
+      "price_krw": 139067,
+      "airline": "ZE",
+      "reason": "monthly",
+      "reference_label": "2월 평균가",
+      "reference_krw": 198523,
+      "drop_pct": 29.9
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "ICN-HND",
+      "city": "tokyo",
+      "depart": "2027-02-10",
+      "price_krw": 165759,
+      "airline": "MM",
+      "reason": "monthly",
+      "reference_label": "2월 평균가",
+      "reference_krw": 236374,
+      "drop_pct": 29.9
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "ICN-FUK",
+      "city": "fukuoka",
+      "depart": "2027-03-09",
+      "price_krw": 106697,
+      "airline": "ZE",
+      "reason": "monthly",
+      "reference_label": "3월 평균가",
+      "reference_krw": 150338,
+      "drop_pct": 29.0
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "ICN-FUK",
+      "city": "fukuoka",
+      "depart": "2026-12-26",
+      "price_krw": 128973,
+      "airline": "ZE",
+      "reason": "monthly",
+      "reference_label": "12월 평균가",
+      "reference_krw": 179177,
+      "drop_pct": 28.0
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "GMP-HND",
+      "city": "tokyo",
+      "depart": "2027-01-29",
+      "price_krw": 215203,
+      "airline": "ZE",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 298673,
+      "drop_pct": 27.9
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2026-12-26",
+      "price_krw": 118028,
+      "airline": "RS",
+      "reason": "monthly",
+      "reference_label": "12월 평균가",
+      "reference_krw": 161608,
+      "drop_pct": 27.0
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "GMP-HND",
+      "city": "tokyo",
+      "depart": "2026-12-28",
+      "price_krw": 177040,
+      "airline": "BX",
+      "reason": "monthly",
+      "reference_label": "12월 평균가",
+      "reference_krw": 240009,
+      "drop_pct": 26.2
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2027-01-30",
+      "price_krw": 158702,
+      "airline": "ZG",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 214663,
+      "drop_pct": 26.1
+    },
+    {
+      "sent_at": "2026-12-18T03:55:38Z",
+      "route": "ICN-KIX",
+      "city": "osaka",
+      "depart": "2026-12-22",
+      "price_krw": 113357,
+      "airline": "ZE",
+      "reason": "monthly",
+      "reference_label": "12월 평균가",
+      "reference_krw": 152839,
+      "drop_pct": 25.8
     }
   ]
 }
