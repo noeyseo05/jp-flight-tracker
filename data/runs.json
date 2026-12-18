@@ -219,6 +219,50 @@
           "errors": []
         }
       }
+    },
+    {
+      "started_at": "2026-12-18T05:52:15Z",
+      "finished_at": "2026-12-18T05:52:18Z",
+      "quotes": 459,
+      "added": 2,
+      "skipped_sources": {},
+      "routes": {
+        "ICN-NRT": {
+          "source": "travelpayouts",
+          "quotes": 89,
+          "errors": []
+        },
+        "ICN-HND": {
+          "source": "travelpayouts",
+          "quotes": 89,
+          "errors": []
+        },
+        "GMP-HND": {
+          "source": "travelpayouts",
+          "quotes": 89,
+          "errors": []
+        },
+        "ICN-KIX": {
+          "source": "travelpayouts",
+          "quotes": 71,
+          "errors": []
+        },
+        "GMP-KIX": {
+          "source": "travelpayouts",
+          "quotes": 71,
+          "errors": []
+        },
+        "ICN-FUK": {
+          "source": "travelpayouts",
+          "quotes": 36,
+          "errors": []
+        },
+        "ICN-CTS": {
+          "source": "travelpayouts",
+          "quotes": 14,
+          "errors": []
+        }
+      }
     }
   ],
   "consecutive_total_failures": 0
