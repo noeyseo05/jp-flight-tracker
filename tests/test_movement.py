@@ -9,8 +9,8 @@ from tracker.models import Quote
 T0 = datetime(2026, 12, 20, 0, 17, tzinfo=UTC)  # 한국 시간 09:17 (일요일)
 
 
-def q(price, depart="2027-01-10", route="ICN-NRT", city="tokyo", source="travelpayouts"):
-    return Quote(route, city, depart, price, source)
+def q(price, depart="2027-01-10", route="ICN-NRT", city="tokyo", source="tp", airline="KE"):
+    return Quote(route, city, depart, price, source, airline, 0)
 
 
 def test_record_appends_series_and_only_changed_ticks(tmp_path):
@@ -27,7 +27,7 @@ def test_record_appends_series_and_only_changed_ticks(tmp_path):
     ]
     pts = movement.load_series(tmp_path, T0 + timedelta(hours=1))
     first = [p for p in pts if p.at == T0]
-    assert {p.scope for p in first} == {"all", "2027-01", "2027-02"}
+    assert {p.scope for p in first} == {"all", "2027-01", "2027-02", "air:KE"}
     allp = next(p for p in first if p.scope == "all")
     assert (allp.min_krw, allp.min_date, allp.avg_krw, allp.dates) == (
         90_000,
@@ -95,8 +95,9 @@ def test_instant_move_with_cooldown(tmp_path):
     march = datetime(2027, 3, 10, 0, 17, tzinfo=UTC)  # 정기 리포트 없는 달에도 동작
     m = series(tmp_path, [100_000, 94_000], start=march - timedelta(hours=1))
     plan = movement.plan_reports(m, march, {})
-    assert plan.kinds == ["instant:ICN-NRT"]
-    assert "급락" in plan.embeds[0]["title"] and "94,000원" in plan.embeds[0]["description"]
+    assert plan.kinds == ["instant:ICN-NRT:KE"]
+    assert "대한항공" in plan.embeds[0]["title"] and "급락" in plan.embeds[0]["title"]
+    assert "94,000원" in plan.embeds[0]["description"]
 
     m2 = series(tmp_path, [100_000], start=march + timedelta(hours=1))  # 1시간 뒤 반등 6%
     assert movement.plan_reports(m2, march + timedelta(hours=1), plan.state).kinds == []
@@ -134,3 +135,51 @@ def test_cli_report_sends_and_saves_state(tmp_path, monkeypatch):
     monkeypatch.setattr(notifier, "send_discord", boom)
     assert cli.cmd_report(args) == 1
     assert not (tmp_path / "report_state.json").exists()  # 실패하면 다음에 재시도
+
+
+def test_series_has_airline_scopes(tmp_path):
+    movement.record(
+        tmp_path,
+        [
+            q(100_000, "2027-01-10", airline="KE"),
+            q(80_000, "2027-01-11", airline="7C"),
+            q(90_000, "2027-01-12", airline="7C"),
+            q(70_000, "2027-01-13", airline=None),  # 항공사 모르면 항공사 scope에서 빠짐
+            q(60_000, "2027-01-14", airline="Jin Air"),  # 이름도 코드로
+        ],
+        T0,
+    )
+    pts = {p.scope: p for p in movement.load_series(tmp_path, T0)}
+    assert (pts["air:7C"].min_krw, pts["air:7C"].min_date, pts["air:7C"].dates) == (
+        80_000,
+        "2027-01-11",
+        2,
+    )
+    assert pts["air:KE"].min_krw == 100_000 and pts["air:LJ"].min_krw == 60_000
+    assert pts["all"].min_krw == 60_000 and pts["all"].dates == 5
+
+
+def test_report_lists_cheapest_per_airline(tmp_path):
+    def run(at, ke, jeju):
+        movement.record(
+            tmp_path, [q(ke, "2027-01-10", airline="KE"), q(jeju, "2027-01-11", airline="7C")], at
+        )
+
+    run(T0 - timedelta(hours=3), 200_000, 100_000)
+    run(T0, 190_000, 110_000)
+    m = movement.Movement(movement.load_series(tmp_path, T0))
+    field = movement.summary_embed(m, T0, 3)["fields"][0]
+    assert field["name"] == "도쿄 ICN-NRT"
+    lines = field["value"].split("\n")
+    # 싼 순: 제주항공 먼저
+    assert lines[0].startswith("**제주항공** 110,000원 (1/11 출발 · 날짜 1개)")
+    assert "3시간 ▲10.0%" in lines[1]
+    assert lines[2].startswith("**대한항공** 190,000원")
+    assert "3시간 ▼5.0%" in lines[3]
+
+
+def test_report_skips_airline_missing_from_latest_run(tmp_path):
+    movement.record(tmp_path, [q(100_000, airline="KE"), q(90_000, "2027-01-11", airline="7C")], T0)
+    movement.record(tmp_path, [q(100_000, airline="KE")], T0 + timedelta(hours=1))
+    m = movement.Movement(movement.load_series(tmp_path, T0 + timedelta(hours=1)))
+    assert [c for c, _ in m.airlines_now("ICN-NRT")] == ["KE"]

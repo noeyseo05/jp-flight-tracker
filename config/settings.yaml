@@ -2,7 +2,7 @@
 currency: krw
 horizon_days: 90          # 오늘부터 며칠 뒤 출발편까지 수집할지
 filters:                  # 이 조건에 맞는 항공편만 수집·분석 (기존 기록도 분석 시 같은 조건으로 거름)
-  airlines: [MM, 7C, LJ, KE]   # 피치, 제주항공, 진에어, 대한항공 (IATA 코드). 비우면 제한 없음
+  airlines: [7C, LJ, KE]       # 제주항공, 진에어, 대한항공 (IATA 코드). 비우면 제한 없음
   direct_only: true            # 직항만
 sources:                  # 앞에서부터 시도하고, 실패하거나 결과가 비면 다음 소스로 폴백
   - travelpayouts
@@ -55,5 +55,5 @@ reports:
   summary_every_hours: 3      # 변동 요약 간격(시간). 0이면 끔
   daily_hour_kst: 9           # 일간 요약 시각 (그 시각의 3시간 요약을 대신함)
   weekly_weekday: 0           # 주간 요약 요일 (0=월요일, 일간 요약과 함께 발송)
-  instant_move_pct: 5         # 노선 최저가가 직전 실행보다 이만큼(%) 움직이면 즉시 알림
-  instant_cooldown_hours: 3   # 같은 노선의 즉시 알림 최소 간격
+  instant_move_pct: 5         # 노선·항공사별 최저가가 직전 실행보다 이만큼(%) 움직이면 즉시 알림
+  instant_cooldown_hours: 3   # 같은 노선·항공사의 즉시 알림 최소 간격
