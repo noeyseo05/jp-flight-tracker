@@ -279,11 +279,65 @@ def cmd_report(args: argparse.Namespace) -> int:
     return status
 
 
+def report_test_embed(now: datetime, data_dir: Path = DATA_DIR) -> dict:
+    """현재 데이터로 만든 3시간 요약 형식의 테스트 리포트.
+
+    항공사별 시계열(series의 air:*)이 아직 없으면 history.json의 가장 최근 수집분으로
+    임시 시계열을 만들어 형식만 보여 준다 (이때 변동률은 '비교 없음').
+    """
+    import tempfile
+
+    from . import movement
+    from .models import Quote
+
+    cfg = load_config()
+    hours = (cfg.settings.get("reports") or {}).get("summary_every_hours", 3) or 3
+    m = movement.Movement(movement.load_series(data_dir, now))
+    if not m.airlines:
+        qfilter = QuoteFilter.from_settings(cfg.settings)
+        records = load_history(data_dir / "history.json")["records"]
+        last_day = max((r["collected_at"][:10] for r in records), default=None)
+        today = now.date().isoformat()
+        quotes = [
+            Quote(
+                r["route"],
+                r["city"],
+                r["depart_date"],
+                r["price_krw"],
+                r["source"],
+                r.get("airline"),
+                r.get("stops"),
+            )
+            for r in records
+            if r["collected_at"][:10] == last_day
+            and r["depart_date"] >= today
+            and qfilter.allows(r.get("airline"), r.get("stops"))
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            movement.record(Path(tmp), quotes, now)
+            m = movement.Movement(movement.load_series(Path(tmp), now))
+    embed = movement.summary_embed(m, now, hours)
+    embed["title"] = "[테스트] " + embed["title"]
+    embed["description"] = (
+        "실제 수집 가격으로 만든 리포트 형식 확인용 메시지입니다.\n" + embed["description"]
+    )
+    embed["footer"] = {"text": "jp-flight-tracker · 테스트"}
+    return embed
+
+
 def cmd_notify_test(args: argparse.Namespace) -> int:
     from .notifier import NotifyError, random_test_embed, send_discord
 
-    embed = random_test_embed()
+    if args.kind == "report":
+        embed = report_test_embed(datetime.now(UTC).replace(microsecond=0))
+    else:
+        embed = random_test_embed()
     print(f"테스트 알림 발송: {embed['title']}")
+    if args.dry_run:
+        import json
+
+        print(json.dumps(embed, ensure_ascii=False, indent=1))
+        return 0
     try:
         send_discord([embed])
     except NotifyError as exc:
@@ -308,7 +362,14 @@ def main(argv: list[str] | None = None) -> int:
     rp.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 embed만 출력")
     rp.add_argument("--notify", action="store_true", help="Discord로 발송")
     rp.add_argument("--force", choices=["daily", "weekly", "summary"], help="일정과 무관하게 추가")
-    sub.add_parser("notify-test", help="무작위 테스트 알림을 Discord로 1건 발송")
+    nt = sub.add_parser("notify-test", help="테스트 알림을 Discord로 1건 발송")
+    nt.add_argument(
+        "--kind",
+        choices=["deal", "report"],
+        default="deal",
+        help="deal: 무작위 특가 알림, report: 실제 가격으로 만든 항공사별 시세 리포트",
+    )
+    nt.add_argument("--dry-run", action="store_true", help="발송하지 않고 embed만 출력")
     args = p.parse_args(argv)
     handlers = {
         "collect": cmd_collect,
