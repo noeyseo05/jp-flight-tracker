@@ -133,10 +133,10 @@
       "route": "ICN-CTS",
       "city": "sapporo",
       "month": "2027-02",
-      "dates": 3,
-      "avg_krw": 243308,
-      "min_krw": 204944,
-      "min_date": "2027-02-02",
+      "dates": 4,
+      "avg_krw": 230674,
+      "min_krw": 192771,
+      "min_date": "2027-02-20",
       "last_year_krw": null,
       "two_years_ago_krw": null,
       "reference_labels": [],
@@ -1707,6 +1707,26 @@
       "deal": []
     },
     {
+      "route": "ICN-CTS",
+      "city": "sapporo",
+      "depart": "2027-02-20",
+      "price_krw": 192771,
+      "airline": "LJ",
+      "stops": 0,
+      "source": "travelpayouts",
+      "collected": "2026-12-19",
+      "monthly_avg_krw": null,
+      "monthly_diff_pct": null,
+      "weekly_avg_krw": null,
+      "weekly_diff_pct": null,
+      "yoy_avg_krw": null,
+      "yoy_label": null,
+      "yoy_diff_pct": null,
+      "level": null,
+      "verdict": null,
+      "deal": []
+    },
+    {
       "route": "ICN-FUK",
       "city": "fukuoka",
       "depart": "2026-12-28",
@@ -2986,8 +3006,8 @@
       "day": "2026-12-19",
       "city": "sapporo",
       "route": "ICN-CTS",
-      "min_krw": 204944,
-      "min_date": "2027-02-02"
+      "min_krw": 192771,
+      "min_date": "2027-02-20"
     },
     {
       "day": "2026-12-19",
