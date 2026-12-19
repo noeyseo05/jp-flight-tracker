@@ -2208,3 +2208,4 @@ collected_at,route,depart_date,price_krw,prev_krw,source
 2026-12-19T05:46:08Z,GMP-HND,2026-12-29,325299,310110,travelpayouts
 2026-12-19T06:58:24Z,ICN-CTS,2027-01-06,227477,,travelpayouts
 2026-12-19T07:53:28Z,ICN-NRT,2027-01-10,285041,264074,travelpayouts
+2026-12-19T08:49:51Z,GMP-HND,2026-12-25,362055,362491,travelpayouts
