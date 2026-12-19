@@ -408,6 +408,18 @@
       "reference_label": "1월 평균가",
       "reference_krw": 203827,
       "drop_pct": 25.6
+    },
+    {
+      "sent_at": "2026-12-19T01:07:02Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2027-01-23",
+      "price_krw": 199441,
+      "airline": "7C",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 270356,
+      "drop_pct": 26.2
     }
   ]
 }
