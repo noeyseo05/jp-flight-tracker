@@ -147,3 +147,11 @@ def test_google_stops_after_consecutive_errors(monkeypatch):
     r1 = src.fetch_dates(ROUTE, days)
     r2 = src.fetch_dates(ROUTE, days)  # 다음 노선도 건너뜀
     assert len(calls) == 2 and r1.attempts == 2 and r2.attempts == 0
+
+
+def test_settings_exclude_peach():
+    from tracker.config import load_config
+
+    f = QuoteFilter.from_settings(load_config().settings)
+    assert f.airlines == frozenset({"7C", "LJ", "KE"}) and f.direct_only
+    assert not f.allows("MM", 0)
