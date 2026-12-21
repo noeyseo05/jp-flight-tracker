@@ -1,11 +1,6 @@
 {
   "schema_version": 1,
   "sent": {
-    "GMP-HND|2026-12-20": {
-      "price_krw": 108851,
-      "sent_at": "2026-12-18T02:55:26Z",
-      "reason": "monthly"
-    },
     "GMP-HND|2026-12-26": {
       "price_krw": 133629,
       "sent_at": "2026-12-18T02:55:26Z",
