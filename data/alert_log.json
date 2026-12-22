@@ -420,6 +420,18 @@
       "reference_label": "1월 평균가",
       "reference_krw": 270356,
       "drop_pct": 26.2
+    },
+    {
+      "sent_at": "2026-12-22T08:58:29Z",
+      "route": "ICN-KIX",
+      "city": "osaka",
+      "depart": "2027-02-11",
+      "price_krw": 122109,
+      "airline": "7C",
+      "reason": "monthly",
+      "reference_label": "2월 평균가",
+      "reference_krw": 173805,
+      "drop_pct": 29.7
     }
   ]
 }

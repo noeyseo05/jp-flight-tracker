@@ -170,6 +170,11 @@
       "price_krw": 199441,
       "sent_at": "2026-12-19T01:07:02Z",
       "reason": "monthly"
+    },
+    "ICN-KIX|2027-02-11": {
+      "price_krw": 122109,
+      "sent_at": "2026-12-22T08:58:29Z",
+      "reason": "monthly"
     }
   }
 }
