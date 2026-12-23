@@ -16,11 +16,6 @@
       "sent_at": "2026-12-18T02:55:26Z",
       "reason": "monthly"
     },
-    "ICN-NRT|2026-12-22": {
-      "price_krw": 104167,
-      "sent_at": "2026-12-18T02:55:26Z",
-      "reason": "monthly"
-    },
     "ICN-HND|2026-12-25": {
       "price_krw": 148398,
       "sent_at": "2026-12-18T02:55:26Z",
@@ -28,11 +23,6 @@
     },
     "ICN-HND|2026-12-26": {
       "price_krw": 152111,
-      "sent_at": "2026-12-18T02:55:26Z",
-      "reason": "monthly"
-    },
-    "ICN-HND|2026-12-22": {
-      "price_krw": 154281,
       "sent_at": "2026-12-18T02:55:26Z",
       "reason": "monthly"
     },
@@ -88,11 +78,6 @@
     },
     "ICN-NRT|2027-01-30": {
       "price_krw": 158702,
-      "sent_at": "2026-12-18T03:55:38Z",
-      "reason": "monthly"
-    },
-    "ICN-KIX|2026-12-22": {
-      "price_krw": 113357,
       "sent_at": "2026-12-18T03:55:38Z",
       "reason": "monthly"
     },
