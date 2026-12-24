@@ -468,6 +468,54 @@
       "reference_label": "최근 7일 평균가",
       "reference_krw": 277122,
       "drop_pct": 18.5
+    },
+    {
+      "sent_at": "2026-12-24T10:22:25Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2027-01-21",
+      "price_krw": 194369,
+      "airline": "LJ",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 309752,
+      "drop_pct": 37.3
+    },
+    {
+      "sent_at": "2026-12-24T10:22:25Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2027-01-27",
+      "price_krw": 155676,
+      "airline": "LJ",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 226349,
+      "drop_pct": 31.2
+    },
+    {
+      "sent_at": "2026-12-24T10:22:25Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2027-01-28",
+      "price_krw": 155791,
+      "airline": "LJ",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 226342,
+      "drop_pct": 31.2
+    },
+    {
+      "sent_at": "2026-12-24T10:22:25Z",
+      "route": "GMP-HND",
+      "city": "tokyo",
+      "depart": "2026-12-27",
+      "price_krw": 312354,
+      "airline": "KE",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 368558,
+      "drop_pct": 15.2
     }
   ]
 }
