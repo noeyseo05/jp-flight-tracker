@@ -96,11 +96,6 @@
       "sent_at": "2026-12-18T04:56:09Z",
       "reason": "monthly"
     },
-    "ICN-NRT|2026-12-23": {
-      "price_krw": 120486,
-      "sent_at": "2026-12-18T04:56:09Z",
-      "reason": "monthly"
-    },
     "ICN-NRT|2027-03-09": {
       "price_krw": 113378,
       "sent_at": "2026-12-18T05:52:18Z",
@@ -170,6 +165,11 @@
       "price_krw": 122741,
       "sent_at": "2026-12-23T09:58:51Z",
       "reason": "monthly"
+    },
+    "ICN-HND|2027-02-28": {
+      "price_krw": 225979,
+      "sent_at": "2026-12-24T02:38:42Z",
+      "reason": "weekly"
     }
   }
 }

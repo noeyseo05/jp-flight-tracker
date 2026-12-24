@@ -456,6 +456,18 @@
       "reference_label": "2월 평균가",
       "reference_krw": 169535,
       "drop_pct": 27.6
+    },
+    {
+      "sent_at": "2026-12-24T02:38:42Z",
+      "route": "ICN-HND",
+      "city": "tokyo",
+      "depart": "2027-02-28",
+      "price_krw": 225979,
+      "airline": "KE",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 277122,
+      "drop_pct": 18.5
     }
   ]
 }
