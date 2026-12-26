@@ -516,6 +516,18 @@
       "reference_label": "최근 7일 평균가",
       "reference_krw": 368558,
       "drop_pct": 15.2
+    },
+    {
+      "sent_at": "2026-12-26T09:57:26Z",
+      "route": "ICN-KIX",
+      "city": "osaka",
+      "depart": "2027-01-04",
+      "price_krw": 167263,
+      "airline": "7C",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 198160,
+      "drop_pct": 15.6
     }
   ]
 }
