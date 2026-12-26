@@ -175,6 +175,11 @@
       "price_krw": 167263,
       "sent_at": "2026-12-26T09:57:26Z",
       "reason": "weekly"
+    },
+    "GMP-KIX|2027-02-03": {
+      "price_krw": 138937,
+      "sent_at": "2026-12-26T20:53:19Z",
+      "reason": "monthly"
     }
   }
 }
