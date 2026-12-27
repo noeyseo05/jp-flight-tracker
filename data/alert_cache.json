@@ -1,24 +1,9 @@
 {
   "schema_version": 1,
   "sent": {
-    "GMP-HND|2026-12-26": {
-      "price_krw": 133629,
-      "sent_at": "2026-12-18T02:55:26Z",
-      "reason": "monthly"
-    },
-    "ICN-HND|2026-12-26": {
-      "price_krw": 152111,
-      "sent_at": "2026-12-18T02:55:26Z",
-      "reason": "monthly"
-    },
     "ICN-FUK|2027-02-11": {
       "price_krw": 134554,
       "sent_at": "2026-12-18T02:55:26Z",
-      "reason": "monthly"
-    },
-    "ICN-KIX|2026-12-26": {
-      "price_krw": 104048,
-      "sent_at": "2026-12-18T03:55:38Z",
       "reason": "monthly"
     },
     "ICN-FUK|2027-02-02": {
@@ -36,18 +21,8 @@
       "sent_at": "2026-12-18T03:55:38Z",
       "reason": "monthly"
     },
-    "ICN-FUK|2026-12-26": {
-      "price_krw": 128973,
-      "sent_at": "2026-12-18T03:55:38Z",
-      "reason": "monthly"
-    },
     "GMP-HND|2027-01-29": {
       "price_krw": 215203,
-      "sent_at": "2026-12-18T03:55:38Z",
-      "reason": "monthly"
-    },
-    "ICN-NRT|2026-12-26": {
-      "price_krw": 118028,
       "sent_at": "2026-12-18T03:55:38Z",
       "reason": "monthly"
     },
