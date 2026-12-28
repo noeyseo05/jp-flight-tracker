@@ -552,6 +552,18 @@
       "reference_label": "최근 7일 평균가",
       "reference_krw": 149983,
       "drop_pct": 16.4
+    },
+    {
+      "sent_at": "2026-12-28T17:48:30Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2027-01-18",
+      "price_krw": 226153,
+      "airline": "7C",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 309509,
+      "drop_pct": 26.9
     }
   ]
 }

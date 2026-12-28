@@ -150,6 +150,11 @@
       "price_krw": 125332,
       "sent_at": "2026-12-28T06:30:38Z",
       "reason": "weekly"
+    },
+    "ICN-NRT|2027-01-18": {
+      "price_krw": 226153,
+      "sent_at": "2026-12-28T17:48:30Z",
+      "reason": "weekly"
     }
   }
 }
