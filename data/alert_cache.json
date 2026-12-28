@@ -36,11 +36,6 @@
       "sent_at": "2026-12-18T03:55:38Z",
       "reason": "monthly"
     },
-    "GMP-KIX|2026-12-27": {
-      "price_krw": 133481,
-      "sent_at": "2026-12-18T04:56:09Z",
-      "reason": "monthly"
-    },
     "ICN-NRT|2027-01-26": {
       "price_krw": 159225,
       "sent_at": "2026-12-18T04:56:09Z",
@@ -141,11 +136,6 @@
       "sent_at": "2026-12-24T10:22:25Z",
       "reason": "monthly"
     },
-    "GMP-HND|2026-12-27": {
-      "price_krw": 312354,
-      "sent_at": "2026-12-24T10:22:25Z",
-      "reason": "weekly"
-    },
     "ICN-KIX|2027-01-04": {
       "price_krw": 167263,
       "sent_at": "2026-12-26T09:57:26Z",
@@ -155,6 +145,11 @@
       "price_krw": 138937,
       "sent_at": "2026-12-26T20:53:19Z",
       "reason": "monthly"
+    },
+    "GMP-KIX|2027-03-21": {
+      "price_krw": 125332,
+      "sent_at": "2026-12-28T06:30:38Z",
+      "reason": "weekly"
     }
   }
 }
