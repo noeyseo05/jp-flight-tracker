@@ -183,3 +183,31 @@ def test_report_skips_airline_missing_from_latest_run(tmp_path):
     movement.record(tmp_path, [q(100_000, airline="KE")], T0 + timedelta(hours=1))
     m = movement.Movement(movement.load_series(tmp_path, T0 + timedelta(hours=1)))
     assert [c for c, _ in m.airlines_now("ICN-NRT")] == ["KE"]
+
+
+def test_report_test_embed_falls_back_to_history(tmp_path, monkeypatch):
+    (tmp_path / "history.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "records": [
+                    {
+                        "collected_at": "2026-12-19T23:17:00Z",
+                        "route": "ICN-KIX",
+                        "city": "osaka",
+                        "depart_date": "2027-01-10",
+                        "price_krw": p,
+                        "source": "travelpayouts",
+                        "airline": a,
+                        "stops": 0,
+                        "return_date": None,
+                    }
+                    for p, a in [(120_000, "LJ"), (90_000, "MM")]
+                ],
+            }
+        )
+    )
+    e = cli.report_test_embed(T0, tmp_path)
+    assert e["title"].startswith("[테스트] 3시간 시세 변동")
+    assert e["fields"][0]["name"] == "오사카 ICN-KIX"
+    assert e["fields"][0]["value"].startswith("**진에어** 120,000원")  # 피치는 필터로 제외
