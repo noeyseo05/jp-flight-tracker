@@ -3,10 +3,11 @@
 수집할 때마다 두 가지를 월별 CSV에 덧붙인다 (append-only라 git diff가 작다).
 
 - data/series/YYYY-MM.csv: 실행마다 노선별 요약. scope=all(전체 출발일), 출발 월(YYYY-MM),
-  항공사(air:<IATA 코드>)별로 최저가·최저가 출발일·평균가·출발일 수. 시간·일·주 변동은 이 시계열로
-  계산하고, Discord 리포트는 항공사별 최저가를 보여 준다.
+  항공사(air:<IATA 코드>)별로 최저가·최저가 출발일·평균가·출발일 수.
 - data/ticks/YYYY-MM.csv: 노선·출발일 가격이 직전 관측과 달라졌을 때만 한 줄. 마지막 가격은
   data/ticks/latest.json에 둔다.
+
+Discord 리포트의 월별 가격과 변동률은 fares.py가 같은 출발일끼리 비교해 계산한다.
 
 history.json(하루 한 건)은 그대로 두므로 대시보드·분석 코드는 영향을 받지 않는다.
 """
@@ -22,6 +23,7 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
+from .fares import Change, Fares
 from .models import AIRLINE_NAMES, Quote, airline_codes
 from .storage import read_json, write_json_atomic
 
@@ -249,23 +251,6 @@ class Movement:
         pts = self.by_route.get(route, [])
         return pts[-2] if len(pts) >= 2 else None
 
-    def ago(self, route: str, delta: timedelta) -> SeriesPoint | None:
-        """delta 전 무렵의 관측. 실행 지연을 감안해 20분 여유, 2배 넘게 오래되면 None."""
-        cur = self.latest(route)
-        if not cur:
-            return None
-        target = cur.at - delta + timedelta(minutes=20)
-        cands = [p for p in self.by_route[route][:-1] if p.at <= target]
-        if not cands or cands[-1].at < cur.at - 2 * delta:
-            return None
-        return cands[-1]
-
-    def window(self, route: str, delta: timedelta) -> list[SeriesPoint]:
-        cur = self.latest(route)
-        if not cur:
-            return []
-        return [p for p in self.by_route[route] if p.at > cur.at - delta]
-
 
 # ---------------------------------------------------------------- Discord embed
 
@@ -283,7 +268,7 @@ def fmt_pct(v: float | None) -> str:
     return f"{'▲' if v > 0 else '▼'}{abs(v):.1f}%"
 
 
-def _md(d: str) -> str:
+def md(d: str) -> str:
     return f"{int(d[5:7])}/{int(d[8:10])}"
 
 
@@ -291,102 +276,159 @@ def airline_name(code: str) -> str:
     return "+".join(AIRLINE_NAMES[c][-1] if c in AIRLINE_NAMES else c for c in code.split("+"))
 
 
-def _route_name(cur: SeriesPoint) -> str:
-    return f"{CITY_KO.get(cur.city, cur.city)} {cur.route}"
+def fmt_man(won: int) -> str:
+    """178,240 → '17.8만'."""
+    return f"{won / 10_000:.1f}만"
 
 
-def _field(
-    m: Movement,
-    route: str,
-    deltas: list[tuple[str, timedelta]],
-    range_window: tuple[str, timedelta] | None = None,
-) -> dict:
-    """노선 하나: 항공사별 최저가(싼 순)와 변동률."""
-    cur = m.latest(route)
-    lines = []
-    for code, p in m.airlines_now(route):
-        am = m.airlines[code]
-        parts = []
-        for label, delta in deltas:
-            old = am.ago(route, delta)
-            parts.append(f"{label} {fmt_pct(pct(p.min_krw, old.min_krw if old else None))}")
-        if range_window:
-            pts = am.window(route, range_window[1])
-            lo, hi = min(x.min_krw for x in pts), max(x.min_krw for x in pts)
-            if lo != hi:
-                parts.append(f"범위 {lo:,}~{hi:,}원")
-        lines.append(
-            f"**{airline_name(code)}** {p.min_krw:,}원 "
-            f"({_md(p.min_date)} 출발 · 날짜 {p.dates}개)\n"
-            f"└ " + " · ".join(parts)
-        )
-    value = "\n".join(lines) or "대상 항공사 직항 가격 없음"
-    return {"name": _route_name(cur), "value": value[:1024], "inline": True}
+def _route_name(city: str, route: str) -> str:
+    return f"{CITY_KO.get(city, city)} {route}"
 
 
-DESC_NOTE = "괄호 안은 최저가 출발일과, 90일 중 그 항공사가 가장 싼 직항이었던 날짜 수입니다."
+def _change_text(label: str, c: Change) -> str:
+    if c.pct is None:
+        return f"{label} 비교 부족({c.dates}일)"
+    return f"{label} **{fmt_pct(c.pct)}**({c.dates}일)"
 
 
-def summary_embed(m: Movement, now: datetime, hours: int) -> dict:
-    deltas = [(f"{hours}시간", timedelta(hours=hours)), ("24시간", timedelta(days=1))]
+def _changes(fares: Fares, route: str, deltas: list[tuple[str, timedelta]]) -> str:
+    fs = fares.of(route=route)
+    return " · ".join(_change_text(label, fares.change(fs, d)) for label, d in deltas)
+
+
+def _month_line(s) -> str:
+    code = airline_key(s.low.airline)
+    where = md(s.low.depart) + (f" {airline_name(code)}" if code else "")
+    label = f"{int(s.month[5:])}월"
+    if s.dates == 1:
+        return f"{label} {fmt_man(s.low.price)} ({where}) · 하루만 잡힘"
+    return (
+        f"{label} 중간 **{fmt_man(s.median)}** · 최저 {fmt_man(s.low.price)} ({where}) "
+        f"· {s.dates}일"
+    )
+
+
+def _route_fields(
+    m: Movement, fares: Fares, deltas: list[tuple[str, timedelta]], months: bool = True
+) -> list[dict]:
+    fields = []
+    for route in m.routes():
+        lines = [_month_line(s) for s in fares.months(route)]
+        if not lines:
+            value = "대상 항공사 직항 가격 없음"
+        else:
+            change = _changes(fares, route, deltas)
+            value = "\n".join([*lines, f"변동 {change}"]) if months else change
+        city = m.latest(route).city
+        fields.append({"name": _route_name(city, route), "value": value[:1024], "inline": False})
+    return fields
+
+
+NOTE_MONTH = (
+    "직항 편도, 출발 월별 중간 가격과 최저가(만원)입니다. 끝의 날짜 수는 그 달에 가격이 잡힌 "
+    "출발일 수입니다."
+)
+NOTE_CHANGE = "변동은 두 시점에 모두 가격이 있는 같은 출발일끼리 비교했고, 괄호는 그 날짜 수입니다."
+DAY = ("24시간", timedelta(days=1))
+WEEK = ("7일", timedelta(days=7))
+MONTH = ("28일", timedelta(days=28))
+
+
+def _report(title: str, note: str, fields: list[dict], kind: str, now: datetime) -> dict:
     return {
-        "title": f"{hours}시간 시세 변동 ({now.astimezone(KST):%m/%d %H시})",
-        "description": f"노선별 향후 90일 출발편의 항공사별 최저가와 변동률입니다.\n{DESC_NOTE}",
+        "title": title,
+        "description": note,
         "color": COLOR_SUMMARY,
-        "fields": [_field(m, r, deltas) for r in m.routes() if m.latest(r)],
-        "footer": {"text": "jp-flight-tracker · 시세 요약"},
+        "fields": fields,
+        "footer": {"text": f"jp-flight-tracker · {kind}"},
         "timestamp": _ts(now),
     }
 
 
-def daily_embed(m: Movement, now: datetime) -> dict:
-    deltas = [("24시간", timedelta(days=1)), ("7일", timedelta(days=7))]
-    return {
-        "title": f"일간 시세 요약 ({now.astimezone(KST):%m/%d})",
-        "description": (
-            "어제 같은 시각, 일주일 전과 비교한 노선별 항공사 최저가입니다. "
-            f"범위는 최근 24시간 최저가의 오르내림입니다.\n{DESC_NOTE}"
-        ),
-        "color": COLOR_SUMMARY,
-        "fields": [
-            _field(m, r, deltas, ("24시간", timedelta(days=1))) for r in m.routes() if m.latest(r)
-        ],
-        "footer": {"text": "jp-flight-tracker · 일간 요약"},
-        "timestamp": _ts(now),
-    }
+def summary_embed(m: Movement, fares: Fares, now: datetime) -> dict:
+    return _report(
+        f"시세 요약 ({now.astimezone(KST):%m/%d %H시})",
+        f"{NOTE_MONTH}\n{NOTE_CHANGE}",
+        _route_fields(m, fares, [DAY]),
+        "시세 요약",
+        now,
+    )
 
 
-def weekly_embed(m: Movement, now: datetime) -> dict:
-    deltas = [("7일", timedelta(days=7)), ("28일", timedelta(days=28))]
-    return {
-        "title": f"주간 시세 요약 ({now.astimezone(KST):%m/%d})",
-        "description": (
-            "지난주 같은 시각, 4주 전과 비교한 노선별 항공사 최저가입니다. "
-            f"범위는 최근 7일 최저가의 오르내림입니다.\n{DESC_NOTE}"
-        ),
-        "color": COLOR_SUMMARY,
-        "fields": [
-            _field(m, r, deltas, ("7일", timedelta(days=7))) for r in m.routes() if m.latest(r)
-        ],
-        "footer": {"text": "jp-flight-tracker · 주간 요약"},
-        "timestamp": _ts(now),
-    }
+def daily_embed(m: Movement, fares: Fares, now: datetime) -> dict:
+    return _report(
+        f"일간 시세 요약 ({now.astimezone(KST):%m/%d})",
+        f"{NOTE_MONTH}\n{NOTE_CHANGE}",
+        _route_fields(m, fares, [DAY, WEEK]),
+        "일간 요약",
+        now,
+    )
+
+
+def weekly_embed(m: Movement, fares: Fares, now: datetime) -> dict:
+    """월별 가격은 함께 가는 일간 요약에 있으므로 변동만 싣는다."""
+    return _report(
+        f"주간 시세 변동 ({now.astimezone(KST):%m/%d})",
+        NOTE_CHANGE,
+        _route_fields(m, fares, [WEEK, MONTH], months=False),
+        "주간 요약",
+        now,
+    )
+
+
+def attach_charts(
+    embeds: list[dict], kinds: list[str], fares: Fares
+) -> tuple[list[dict], dict[str, bytes]]:
+    """정기 리포트에 그래프를 붙인다. 반환: (그래프를 더한 embed 목록, 파일명 → PNG).
+
+    요약·일간에는 출발일별 가격, 일간에는 7일 흐름, 주간에는 28일 흐름을 붙인다.
+    """
+    from . import charts
+
+    out: list[dict] = []
+    files: dict[str, bytes] = {}
+
+    def add(name: str, png: bytes | None) -> dict:
+        if not png:
+            return {}
+        files[name] = png
+        return {"image": {"url": f"attachment://{name}"}}
+
+    for embed, kind in zip(embeds, kinds, strict=True):
+        kind = kind.removeprefix("forced:")
+        if kind in ("summary", "daily"):
+            embed = {**embed, **add("prices.png", charts.price_chart(fares))}
+        elif kind == "weekly":
+            embed = {**embed, **add("trend28.png", charts.trend_chart(fares, 28))}
+        out.append(embed)
+        if kind == "daily" and (image := add("trend7.png", charts.trend_chart(fares, 7))):
+            out.append({"color": COLOR_SUMMARY, **image})
+    return out, files
 
 
 @dataclass(frozen=True)
 class InstantMove:
     airline: str
     cur: SeriesPoint
-    prev: SeriesPoint
-    change: float
+    depart: str
+    old_krw: int
+    new_krw: int
+
+    @property
+    def change(self) -> float:
+        return pct(self.new_krw, self.old_krw)
 
     @property
     def key(self) -> str:
         return f"{self.cur.route}:{self.airline}"
 
 
-def instant_moves(m: Movement, threshold: float) -> list[InstantMove]:
-    """항공사별 최저가가 직전 실행보다 threshold% 이상 움직인 노선."""
+def instant_moves(m: Movement, fares: Fares, threshold: float) -> list[InstantMove]:
+    """항공사별 최저가 출발일의 가격이 직전 실행보다 threshold% 이상 움직인 노선.
+
+    최저가가 내렸으면 지금 최저가 출발일, 올랐으면 직전 최저가 출발일의 가격을 두 시점에서
+    비교한다. 싼 날짜가 새로 잡히거나 사라졌을 뿐이면 가격 변동이 아니므로 알리지 않는다.
+    """
     out = []
     for r in m.routes():
         for code, cur in m.airlines_now(r):
@@ -396,27 +438,28 @@ def instant_moves(m: Movement, threshold: float) -> list[InstantMove]:
             # 직전 관측이 너무 오래됐으면(수집 공백, 그 항공사가 잠시 빠짐) 비교하지 않는다
             if cur.at - prev.at > timedelta(hours=4):
                 continue
-            change = pct(cur.min_krw, prev.min_krw)
-            if change is not None and abs(change) >= threshold:
-                out.append(InstantMove(code, cur, prev, change))
+            depart = cur.min_date if cur.min_krw < prev.min_krw else prev.min_date
+            old = fares.price_at(r, depart, prev.at)
+            new = fares.current.get((r, depart))
+            if not old or not new:
+                continue
+            mv = InstantMove(code, cur, depart, old, new.price)
+            if abs(mv.change) >= threshold:
+                out.append(mv)
     return out
 
 
 def instant_embed(mv: InstantMove) -> dict:
-    cur, prev = mv.cur, mv.prev
     down = mv.change < 0
     return {
         "title": (
-            f"{_route_name(cur)} {airline_name(mv.airline)} 최저가 "
-            f"{'급락' if down else '급등'} {fmt_pct(mv.change)}"
+            f"{_route_name(mv.cur.city, mv.cur.route)} {airline_name(mv.airline)} "
+            f"{md(mv.depart)} 출발 {'급락' if down else '급등'} {fmt_pct(mv.change)}"
         ),
-        "description": (
-            f"{prev.min_krw:,}원 ({_md(prev.min_date)}) → **{cur.min_krw:,}원** "
-            f"({_md(cur.min_date)} 출발)"
-        ),
+        "description": f"{mv.old_krw:,}원 → **{mv.new_krw:,}원** (같은 출발일, 직전 수집 대비)",
         "color": COLOR_DOWN if down else COLOR_UP,
         "footer": {"text": "jp-flight-tracker · 큰 변동"},
-        "timestamp": _ts(cur.at),
+        "timestamp": _ts(mv.cur.at),
     }
 
 
@@ -430,13 +473,16 @@ class Plan:
     state: dict
 
 
-def plan_reports(m: Movement, now: datetime, state: dict, settings: dict | None = None) -> Plan:
+def plan_reports(
+    m: Movement, fares: Fares, now: datetime, state: dict, settings: dict | None = None
+) -> Plan:
     """이번 실행에 보낼 리포트를 고른다. 보낸 뒤 state를 저장해야 반복되지 않는다.
 
     - 3시간 요약: 한국 시간 0·3·6…시 구간마다 첫 실행에서 1회
     - 일간: daily_hour_kst 이후 그날 첫 실행 (그 구간의 3시간 요약을 대신함)
     - 주간: weekly_weekday의 일간 시각 이후 그 주 첫 실행 (일간과 같은 메시지로)
-    - 큰 변동: 항공사별 최저가가 직전 실행 대비 instant_move_pct 이상, 노선·항공사별 쿨다운
+    - 큰 변동: 항공사별 최저가 출발일의 가격이 직전 실행 대비 instant_move_pct 이상,
+      노선·항공사별 쿨다운
     """
     cfg = {**DEFAULTS, **(settings or {})}
     st = dict(state)
@@ -461,22 +507,22 @@ def plan_reports(m: Movement, now: datetime, state: dict, settings: dict | None 
         every = cfg["summary_every_hours"]
         slot_key = f"{day_key}T{(local.hour // every) * every:02d}" if every else None
         if weekly_due:
-            embeds.append(weekly_embed(m, now))
+            embeds.append(weekly_embed(m, fares, now))
             kinds.append("weekly")
             st["weekly"] = week_key
         if daily_due:
-            embeds.append(daily_embed(m, now))
+            embeds.append(daily_embed(m, fares, now))
             kinds.append("daily")
             st["daily"] = day_key
         if slot_key and st.get("summary") != slot_key:
             if not daily_due:
-                embeds.append(summary_embed(m, now, every))
+                embeds.append(summary_embed(m, fares, now))
                 kinds.append("summary")
             st["summary"] = slot_key
 
     # 큰 변동은 특가처럼 1년 내내 보낸다
     cooldown = timedelta(hours=cfg["instant_cooldown_hours"])
-    for mv in instant_moves(m, cfg["instant_move_pct"]):
+    for mv in instant_moves(m, fares, cfg["instant_move_pct"]):
         last = st["instant"].get(mv.key)
         if last and mv.cur.at - _parse_ts(last) < cooldown:
             continue

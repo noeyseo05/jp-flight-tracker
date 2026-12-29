@@ -39,3 +39,18 @@ def test_send_4xx_raises_without_url(monkeypatch):
     with pytest.raises(notifier.NotifyError) as exc:
         notifier.send_discord([{}], webhook_url="https://example.invalid/secret-hook")
     assert "secret-hook" not in str(exc.value)
+
+
+def test_send_uploads_only_referenced_files(monkeypatch):
+    calls = []
+    monkeypatch.setattr(notifier.requests, "post", lambda *a, **k: calls.append(k) or Resp(204))
+    embeds = [{"title": "t", "image": {"url": "attachment://a.png"}}]
+    notifier.send_discord(embeds, files={"a.png": b"A", "b.png": b"B"}, webhook_url="https://x")
+    assert calls[0]["files"] == {"files[0]": ("a.png", b"A", "image/png")}
+    assert '"attachment://a.png"' in calls[0]["data"]["payload_json"]
+
+
+def test_split_messages_respects_discord_limits():
+    big = {"title": "x", "description": "가" * 3500}
+    assert [len(c) for c in notifier.split_messages([big, big, {"title": "y"}])] == [1, 2]
+    assert [len(c) for c in notifier.split_messages([{"title": "y"}] * 12)] == [10, 2]

@@ -55,5 +55,5 @@ reports:
   summary_every_hours: 3      # 변동 요약 간격(시간). 0이면 끔
   daily_hour_kst: 9           # 일간 요약 시각 (그 시각의 3시간 요약을 대신함)
   weekly_weekday: 0           # 주간 요약 요일 (0=월요일, 일간 요약과 함께 발송)
-  instant_move_pct: 5         # 노선·항공사별 최저가가 직전 실행보다 이만큼(%) 움직이면 즉시 알림
+  instant_move_pct: 5         # 최저가 출발일의 가격이 직전 실행보다 이만큼(%) 움직이면 즉시 알림
   instant_cooldown_hours: 3   # 같은 노선·항공사의 즉시 알림 최소 간격

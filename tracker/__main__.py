@@ -224,29 +224,41 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
 def cmd_report(args: argparse.Namespace) -> int:
     from . import movement
-    from .notifier import WEBHOOK_ENV, NotifyError, send_discord
+    from .fares import load_fares
+    from .notifier import WEBHOOK_ENV, NotifyError, send_discord, split_messages
 
     cfg = load_config()
     now = datetime.now(UTC).replace(microsecond=0)
     m = movement.Movement(movement.load_series(DATA_DIR, now))
+    fares = load_fares(DATA_DIR, now, QuoteFilter.from_settings(cfg.settings))
     state_path = DATA_DIR / "report_state.json"
     state = read_json(state_path, {})
-    plan = movement.plan_reports(m, now, state, cfg.settings.get("reports"))
+    plan = movement.plan_reports(m, fares, now, state, cfg.settings.get("reports"))
     health = movement.plan_health(
         read_json(DATA_DIR / "runs.json", {}), now, plan.state, cfg.settings.get("reports")
     )
     plan = movement.Plan(health.embeds + plan.embeds, health.kinds + plan.kinds, health.state)
     if args.force:
         builders = {
-            "daily": lambda: movement.daily_embed(m, now),
-            "weekly": lambda: movement.weekly_embed(m, now),
-            "summary": lambda: movement.summary_embed(
-                m, now, (cfg.settings.get("reports") or {}).get("summary_every_hours", 3) or 3
-            ),
+            "daily": movement.daily_embed,
+            "weekly": movement.weekly_embed,
+            "summary": movement.summary_embed,
         }
         if m.routes():
-            plan.embeds.insert(0, builders[args.force]())
+            plan.embeds.insert(0, builders[args.force](m, fares, now))
             plan.kinds.insert(0, f"forced:{args.force}")
+
+    embeds, files = plan.embeds, {}
+    if embeds:
+        try:
+            embeds, files = movement.attach_charts(plan.embeds, plan.kinds, fares)
+        except Exception as exc:  # 그래프를 못 그려도 글 리포트는 보낸다
+            print(f"::warning::그래프 생성 실패, 글만 보냄: {type(exc).__name__}: {exc}")
+    if args.save_charts:
+        out = Path(args.save_charts)
+        out.mkdir(parents=True, exist_ok=True)
+        for name, png in files.items():
+            (out / name).write_bytes(png)
 
     lines = [
         f"### 시세 리포트 ({now.isoformat()})",
@@ -260,18 +272,18 @@ def cmd_report(args: argparse.Namespace) -> int:
             lines.append(f"{WEBHOOK_ENV}가 없어 발송하지 않음")
         else:
             try:
-                for i in range(0, len(plan.embeds), 10):
-                    send_discord(plan.embeds[i : i + 10])
+                for chunk in split_messages(embeds):
+                    send_discord(chunk, files=files)
             except NotifyError as exc:
                 # state를 저장하지 않으므로 다음 실행에서 다시 시도된다
                 print(f"::error::Discord 발송 실패: {exc}")
                 _write_summary("\n".join(lines) + "\n")
                 return 1
-            lines.append(f"Discord 발송 {len(plan.embeds)}건")
+            lines.append(f"Discord 발송 {len(plan.embeds)}건, 그래프 {len(files)}장")
     if args.dry_run:
         import json
 
-        for e in plan.embeds:
+        for e in embeds:
             print(json.dumps(e, ensure_ascii=False, indent=1))
     elif plan.state != state:
         write_json_atomic(state_path, plan.state)
@@ -308,6 +320,7 @@ def main(argv: list[str] | None = None) -> int:
     rp.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 embed만 출력")
     rp.add_argument("--notify", action="store_true", help="Discord로 발송")
     rp.add_argument("--force", choices=["daily", "weekly", "summary"], help="일정과 무관하게 추가")
+    rp.add_argument("--save-charts", metavar="DIR", help="리포트 그래프 PNG를 DIR에도 저장")
     sub.add_parser("notify-test", help="무작위 테스트 알림을 Discord로 1건 발송")
     args = p.parse_args(argv)
     handlers = {
