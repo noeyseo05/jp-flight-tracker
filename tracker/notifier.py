@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import random
 import time
@@ -118,15 +119,61 @@ def random_test_embed(rng: random.Random | None = None, today: date | None = Non
     )
 
 
-def send_discord(embeds: list[dict], *, webhook_url: str | None = None, retries: int = 2) -> None:
+MAX_EMBEDS = 10  # Discord 제한: 메시지 1건당 embed 수
+MAX_CHARS = 6000  # Discord 제한: 메시지 1건의 embed 글자 수 합
+
+
+def _embed_chars(e: dict) -> int:
+    return (
+        len(e.get("title", ""))
+        + len(e.get("description", ""))
+        + len((e.get("footer") or {}).get("text", ""))
+        + sum(len(f["name"]) + len(f["value"]) for f in e.get("fields", []))
+    )
+
+
+def split_messages(embeds: list[dict]) -> list[list[dict]]:
+    """Discord 제한에 맞게 여러 메시지로 나눈다."""
+    out: list[list[dict]] = []
+    size = 0
+    for e in embeds:
+        n = _embed_chars(e)
+        if not out or len(out[-1]) >= MAX_EMBEDS or size + n > MAX_CHARS:
+            out.append([])
+            size = 0
+        out[-1].append(e)
+        size += n
+    return out
+
+
+def send_discord(
+    embeds: list[dict],
+    *,
+    files: dict[str, bytes] | None = None,
+    webhook_url: str | None = None,
+    retries: int = 2,
+) -> None:
+    """embed를 보낸다. files는 embed가 attachment://이름 으로 가리키는 PNG만 함께 올린다."""
     url = webhook_url or os.environ.get(WEBHOOK_ENV)
     if not url:
         raise NotifyError(f"{WEBHOOK_ENV} 환경 변수가 없음")
-    payload = {"username": "JP Flight Tracker", "embeds": embeds[:10]}
+    payload = {"username": "JP Flight Tracker", "embeds": embeds[:MAX_EMBEDS]}
+    used = {(e.get("image") or {}).get("url", "").removeprefix("attachment://") for e in embeds}
+    attached = {k: v for k, v in (files or {}).items() if k in used}
+    if attached:
+        body = {
+            "data": {"payload_json": json.dumps(payload, ensure_ascii=False)},
+            "files": {
+                f"files[{i}]": (name, png, "image/png")
+                for i, (name, png) in enumerate(attached.items())
+            },
+        }
+    else:
+        body = {"json": payload}
     last = "unknown"
     for attempt in range(retries + 1):
         try:
-            resp = requests.post(url, json=payload, timeout=15)
+            resp = requests.post(url, timeout=30, **body)
         except requests.RequestException as exc:
             last = f"network error: {type(exc).__name__}"
         else:
