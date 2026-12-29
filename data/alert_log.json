@@ -564,6 +564,30 @@
       "reference_label": "최근 7일 평균가",
       "reference_krw": 309509,
       "drop_pct": 26.9
+    },
+    {
+      "sent_at": "2026-12-29T01:54:03Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2027-02-11",
+      "price_krw": 144786,
+      "airline": "7C",
+      "reason": "monthly",
+      "reference_label": "2월 평균가",
+      "reference_krw": 197058,
+      "drop_pct": 26.5
+    },
+    {
+      "sent_at": "2026-12-29T01:54:03Z",
+      "route": "ICN-KIX",
+      "city": "osaka",
+      "depart": "2027-02-20",
+      "price_krw": 133793,
+      "airline": "7C",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 165740,
+      "drop_pct": 19.3
     }
   ]
 }

@@ -26,11 +26,6 @@
       "sent_at": "2026-12-18T03:55:38Z",
       "reason": "monthly"
     },
-    "GMP-HND|2026-12-28": {
-      "price_krw": 177040,
-      "sent_at": "2026-12-18T03:55:38Z",
-      "reason": "monthly"
-    },
     "ICN-NRT|2027-01-30": {
       "price_krw": 158702,
       "sent_at": "2026-12-18T03:55:38Z",
@@ -154,6 +149,16 @@
     "ICN-NRT|2027-01-18": {
       "price_krw": 226153,
       "sent_at": "2026-12-28T17:48:30Z",
+      "reason": "weekly"
+    },
+    "ICN-NRT|2027-02-11": {
+      "price_krw": 144786,
+      "sent_at": "2026-12-29T01:54:03Z",
+      "reason": "monthly"
+    },
+    "ICN-KIX|2027-02-20": {
+      "price_krw": 133793,
+      "sent_at": "2026-12-29T01:54:03Z",
       "reason": "weekly"
     }
   }
