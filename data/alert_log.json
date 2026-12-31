@@ -624,6 +624,18 @@
       "reference_label": "최근 7일 평균가",
       "reference_krw": 215983,
       "drop_pct": 16.4
+    },
+    {
+      "sent_at": "2026-12-31T02:42:33Z",
+      "route": "GMP-KIX",
+      "city": "osaka",
+      "depart": "2027-02-23",
+      "price_krw": 153278,
+      "airline": "7C",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 188374,
+      "drop_pct": 18.6
     }
   ]
 }
