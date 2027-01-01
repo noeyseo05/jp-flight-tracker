@@ -720,6 +720,18 @@
       "reference_label": "최근 7일 평균가",
       "reference_krw": 153784,
       "drop_pct": 16.4
+    },
+    {
+      "sent_at": "2027-01-01T17:25:00Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2027-01-29",
+      "price_krw": 141601,
+      "airline": "LJ",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 209338,
+      "drop_pct": 32.4
     }
   ]
 }
