@@ -27,8 +27,8 @@
       "reason": "monthly"
     },
     "ICN-NRT|2027-01-30": {
-      "price_krw": 158702,
-      "sent_at": "2026-12-18T03:55:38Z",
+      "price_krw": 141331,
+      "sent_at": "2027-01-01T08:18:29Z",
       "reason": "monthly"
     },
     "ICN-NRT|2027-01-26": {
@@ -179,6 +179,31 @@
     "ICN-NRT|2027-02-07": {
       "price_krw": 159794,
       "sent_at": "2027-01-01T00:34:43Z",
+      "reason": "weekly"
+    },
+    "ICN-HND|2027-02-12": {
+      "price_krw": 169565,
+      "sent_at": "2027-01-01T08:18:29Z",
+      "reason": "monthly"
+    },
+    "ICN-FUK|2027-01-26": {
+      "price_krw": 143742,
+      "sent_at": "2027-01-01T08:18:29Z",
+      "reason": "monthly"
+    },
+    "GMP-KIX|2027-02-17": {
+      "price_krw": 128594,
+      "sent_at": "2027-01-01T08:18:29Z",
+      "reason": "weekly"
+    },
+    "GMP-KIX|2027-03-13": {
+      "price_krw": 132940,
+      "sent_at": "2027-01-01T08:18:29Z",
+      "reason": "weekly"
+    },
+    "GMP-KIX|2027-03-15": {
+      "price_krw": 128594,
+      "sent_at": "2027-01-01T08:18:29Z",
       "reason": "weekly"
     }
   }

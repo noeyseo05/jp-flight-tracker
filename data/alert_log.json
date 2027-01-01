@@ -648,6 +648,78 @@
       "reference_label": "최근 7일 평균가",
       "reference_krw": 193678,
       "drop_pct": 17.5
+    },
+    {
+      "sent_at": "2027-01-01T08:18:29Z",
+      "route": "ICN-NRT",
+      "city": "tokyo",
+      "depart": "2027-01-30",
+      "price_krw": 141331,
+      "airline": "LJ",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 210150,
+      "drop_pct": 32.7
+    },
+    {
+      "sent_at": "2027-01-01T08:18:29Z",
+      "route": "ICN-HND",
+      "city": "tokyo",
+      "depart": "2027-02-12",
+      "price_krw": 169565,
+      "airline": "KE",
+      "reason": "monthly",
+      "reference_label": "2월 평균가",
+      "reference_krw": 232204,
+      "drop_pct": 27.0
+    },
+    {
+      "sent_at": "2027-01-01T08:18:29Z",
+      "route": "ICN-FUK",
+      "city": "fukuoka",
+      "depart": "2027-01-26",
+      "price_krw": 143742,
+      "airline": "7C",
+      "reason": "monthly",
+      "reference_label": "1월 평균가",
+      "reference_krw": 192322,
+      "drop_pct": 25.3
+    },
+    {
+      "sent_at": "2027-01-01T08:18:29Z",
+      "route": "GMP-KIX",
+      "city": "osaka",
+      "depart": "2027-02-17",
+      "price_krw": 128594,
+      "airline": "7C",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 168952,
+      "drop_pct": 23.9
+    },
+    {
+      "sent_at": "2027-01-01T08:18:29Z",
+      "route": "GMP-KIX",
+      "city": "osaka",
+      "depart": "2027-03-13",
+      "price_krw": 132940,
+      "airline": "7C",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 163062,
+      "drop_pct": 18.5
+    },
+    {
+      "sent_at": "2027-01-01T08:18:29Z",
+      "route": "GMP-KIX",
+      "city": "osaka",
+      "depart": "2027-03-15",
+      "price_krw": 128594,
+      "airline": "7C",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 153784,
+      "drop_pct": 16.4
     }
   ]
 }
