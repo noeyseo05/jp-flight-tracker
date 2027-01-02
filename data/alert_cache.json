@@ -225,6 +225,11 @@
       "price_krw": 129862,
       "sent_at": "2027-01-02T06:19:25Z",
       "reason": "weekly"
+    },
+    "GMP-HND|2027-01-11": {
+      "price_krw": 488521,
+      "sent_at": "2027-01-02T13:43:35Z",
+      "reason": "weekly"
     }
   }
 }

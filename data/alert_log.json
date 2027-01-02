@@ -780,6 +780,18 @@
       "reference_label": "최근 7일 평균가",
       "reference_krw": 153684,
       "drop_pct": 15.5
+    },
+    {
+      "sent_at": "2027-01-02T13:43:35Z",
+      "route": "GMP-HND",
+      "city": "tokyo",
+      "depart": "2027-01-11",
+      "price_krw": 488521,
+      "airline": "KE",
+      "reason": "weekly",
+      "reference_label": "최근 7일 평균가",
+      "reference_krw": 611501,
+      "drop_pct": 20.1
     }
   ]
 }
