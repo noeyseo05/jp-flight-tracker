@@ -205,6 +205,26 @@
       "price_krw": 128594,
       "sent_at": "2027-01-01T08:18:29Z",
       "reason": "weekly"
+    },
+    "ICN-FUK|2027-01-10": {
+      "price_krw": 157005,
+      "sent_at": "2027-01-02T06:19:25Z",
+      "reason": "weekly"
+    },
+    "GMP-KIX|2027-03-18": {
+      "price_krw": 129862,
+      "sent_at": "2027-01-02T06:19:25Z",
+      "reason": "weekly"
+    },
+    "GMP-KIX|2027-03-23": {
+      "price_krw": 129862,
+      "sent_at": "2027-01-02T06:19:25Z",
+      "reason": "weekly"
+    },
+    "GMP-KIX|2027-03-25": {
+      "price_krw": 129862,
+      "sent_at": "2027-01-02T06:19:25Z",
+      "reason": "weekly"
     }
   }
 }
